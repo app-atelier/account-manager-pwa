@@ -3,64 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e91e63">
+<meta name="theme-color" content="#1f2a44">
 <meta name="description" content="副業アカウントを端末内だけで管理するPWA">
 <title>副業アカウント管理</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--pink:#e91e63;--pink-d:#c2185b;--violet:#7b1fa2;--bg:#fff7fa;--card:#fff;--text:#2b2026;--sub:#7a6a72;--line:#f2d7e1;--ok:#1b8a4b;--warn:#b26a00;--danger:#c62828;--radius:18px}
-@media(prefers-color-scheme:dark){:root{--bg:#1d1419;--card:#2a1d24;--text:#f7edf2;--sub:#c4aeb9;--line:#4a3340}}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px;border-radius:0 0 24px 24px;box-shadow:0 8px 24px rgba(194,24,91,.25)}
-header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:13px;opacity:.92}
-main{max-width:760px;margin:0 auto;padding:16px}
-.dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 10px;text-align:center}
-.stat b{display:block;font-size:28px;line-height:1}.stat span{font-size:12px;color:var(--sub)}
+:root{
+  --navy:#1f2a44;--navy-2:#2c3a5c;--slate:#5b6b82;--bg:#f4f6f8;--card:#fff;
+  --text:#1c2433;--sub:#667386;--line:#d9dfe8;--line-soft:#e8edf3;
+  --ok:#1e7a46;--ok-bg:#e6f3ec;--warn:#9a6200;--warn-bg:#fdf0d5;
+  --danger:#b3261e;--danger-bg:#fbe9e7;--radius:8px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --navy:#141c2e;--navy-2:#22304e;--slate:#93a3ba;--bg:#10151f;--card:#1a2233;
+  --text:#e8edf5;--sub:#9aa8bd;--line:#33415c;--line-soft:#27334a;
+  --ok:#5fc98d;--ok-bg:#173325;--warn:#e3b356;--warn-bg:#3a2f14;
+  --danger:#f08a84;--danger-bg:#3d1d1b;
+}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;padding-bottom:calc(76px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.02em}
+header p{margin:2px 0 0;font-size:12px;color:#b9c4d8}
+main{max-width:960px;margin:0 auto;padding:14px 14px 24px}
+.dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.stat b{display:block;font-size:22px;line-height:1.2;font-weight:700}
+.stat span{font-size:12px;color:var(--sub)}
 .stat.alert b{color:var(--danger)}.stat.warn b{color:var(--warn)}
-.toolbar{position:sticky;top:86px;z-index:10;background:var(--bg);padding:6px 0 10px}
-input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(233,30,99,.15)}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:0 0 12px;box-shadow:0 4px 16px rgba(80,20,45,.05)}
-.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.card h2{margin:0;font-size:18px;word-break:break-word}.meta{color:var(--sub);font-size:13px;margin-top:4px;line-height:1.6;word-break:break-all}
-.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
-.badge{font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;background:#ffe3ef;color:var(--pink-d)}
-.badge.ok{background:#e2f4e8;color:var(--ok)}.badge.ng{background:#fde4e4;color:var(--danger)}.badge.unknown{background:#fff1d6;color:var(--warn)}
-.rows{margin-top:12px;display:grid;gap:8px;font-size:14px}.row{display:grid;grid-template-columns:104px 1fr;gap:10px}.row dt{color:var(--sub)}.row dd{margin:0;word-break:break-all}
+.toolbar{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:12px}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 2px rgba(44,58,92,.18)}
+.filters{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px;align-items:center}
+.toggle{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--sub);white-space:nowrap;cursor:pointer;padding:0 2px}
+.toggle input{width:18px;height:18px;accent-color:var(--navy-2)}
+.result-count{font-size:12px;color:var(--sub);margin:0 2px 6px}
+.table-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+thead th{background:var(--navy);color:#fff;text-align:left;font-size:12px;font-weight:600;letter-spacing:.04em;padding:0;white-space:nowrap}
+thead th button{all:unset;display:flex;align-items:center;gap:4px;width:100%;padding:10px 12px;cursor:pointer;color:#fff;font:inherit}
+thead th button:hover{background:var(--navy-2)}
+thead th .arrow{font-size:10px;opacity:.9;min-width:10px}
+tbody td{padding:10px 12px;border-top:1px solid var(--line-soft);vertical-align:middle;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--bg)}
+tbody tr:focus-visible{outline:2px solid var(--navy-2);outline-offset:-2px}
+td.service{font-weight:700;white-space:normal;word-break:break-word}
+td.id{color:var(--sub);max-width:180px;overflow:hidden;text-overflow:ellipsis}
+td.date{color:var(--sub);font-size:13px}
+.badge{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:2px 7px;background:var(--line-soft);color:var(--slate)}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.ng{background:var(--danger-bg);color:var(--danger)}
+.badge.unknown{background:var(--warn-bg);color:var(--warn)}
+.badge.status-active{background:#e3eaf6;color:var(--navy-2)}
+@media(prefers-color-scheme:dark){.badge.status-active{background:#26365a;color:#c3d2ee}}
+.empty{text-align:center;color:var(--sub);padding:40px 16px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-button{font:inherit;border:0;border-radius:999px;padding:11px 16px;font-weight:700;cursor:pointer;background:#ffe3ef;color:var(--pink-d)}
-button.primary{background:var(--pink);color:#fff}button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}button.danger{background:#fde4e4;color:var(--danger)}
+button{font:inherit;border:1px solid var(--line);border-radius:6px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--card);color:var(--text)}
+button.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+button.primary:hover{background:var(--navy-2)}
+button.danger{background:var(--danger-bg);border-color:transparent;color:var(--danger)}
 button:active{transform:scale(.98)}
-.empty{text-align:center;color:var(--sub);padding:44px 16px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius)}
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 76px 1fr;align-items:end;gap:8px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.bottom-nav button{background:transparent;color:var(--sub);padding:12px 8px}.bottom-nav button.active{color:var(--pink-d)}
-.fab{width:64px;height:64px;border-radius:50%!important;background:linear-gradient(135deg,var(--pink),var(--violet))!important;color:#fff!important;font-size:34px;line-height:1;box-shadow:0 10px 24px rgba(194,24,91,.35);justify-self:center;margin-top:-28px}
-dialog{border:0;border-radius:24px 24px 0 0;padding:0;width:min(760px,100%);max-width:none;margin:auto auto 0;background:var(--card);color:var(--text);max-height:92dvh}
-dialog::backdrop{background:rgba(30,10,20,.45)}
-.sheet{padding:20px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto;max-height:92dvh}
-.sheet h2{margin:0 0 16px}.field{margin-bottom:14px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--sub)}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.bottom-nav button{border:0;background:transparent;color:var(--sub);padding:10px 8px}
+.bottom-nav button.active{color:var(--navy-2);font-weight:700}
+.bottom-nav .add-btn{background:var(--navy);color:#fff;border-radius:6px;padding:10px 18px;font-weight:700}
+dialog{border:0;border-radius:12px 12px 0 0;padding:0;width:min(680px,100%);max-width:none;margin:auto auto 0;background:var(--card);color:var(--text);max-height:92dvh}
+@media(min-width:720px){dialog{border-radius:12px;margin:auto}}
+dialog::backdrop{background:rgba(15,22,38,.5)}
+.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom));overflow:auto;max-height:92dvh}
+.sheet h2{margin:0;font-size:19px}
+.sheet .sub{color:var(--sub);font-size:13px;margin:3px 0 14px}
+.detail-rows{margin:0;display:grid}
+.detail-rows .row{display:grid;grid-template-columns:128px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line-soft)}
+.detail-rows dt{color:var(--sub);font-size:13px}
+.detail-rows dd{margin:0;word-break:break-all}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:var(--sub)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.notice{border-radius:14px;padding:13px 14px;font-size:13px;line-height:1.7;background:#fff1d6;color:#6d4300;margin:12px 0}
-.notice.danger-note{background:#fde4e4;color:#7f1717}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.6}.check input{width:22px;height:22px;flex:none;margin-top:1px}
-.radio-cards{display:grid;gap:10px}.radio-card{display:flex;gap:10px;border:1px solid var(--line);border-radius:16px;padding:14px;align-items:flex-start}.radio-card input{width:22px;height:22px;flex:none}
-.radio-card b{display:block}.radio-card span{font-size:13px;color:var(--sub);line-height:1.6}
+.notice{border-radius:6px;padding:11px 13px;font-size:13px;line-height:1.65;background:var(--warn-bg);color:var(--warn);margin:12px 0}
+.notice.danger-note{background:var(--danger-bg);color:var(--danger)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.6;cursor:pointer}
+.check input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--navy-2)}
+.radio-cards{display:grid;gap:8px}
+.radio-card{display:flex;gap:10px;border:1px solid var(--line);border-radius:6px;padding:12px;align-items:flex-start;cursor:pointer}
+.radio-card input{width:20px;height:20px;flex:none;accent-color:var(--navy-2)}
+.radio-card b{display:block}
+.radio-card span{font-size:13px;color:var(--sub);line-height:1.6}
 .hidden{display:none!important}
-.lock-screen{min-height:100dvh;display:grid;place-items:center;padding:20px}.lock-box{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 22px;text-align:center}
-.lock-box .icon{font-size:48px}.lock-box h1{font-size:22px}.lock-box p{color:var(--sub);line-height:1.7;font-size:14px}
-.settings-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}.settings-card h2{margin:0 0 10px;font-size:18px}.settings-card p{color:var(--sub);line-height:1.7;font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2b2026;color:#fff;padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}.toast.show{opacity:1;transform:translateX(-50%)}
-@media(max-width:520px){.dashboard{grid-template-columns:repeat(3,1fr)}.stat b{font-size:24px}.row{grid-template-columns:92px 1fr}.grid2{grid-template-columns:1fr 1fr}.toolbar{top:82px}}
+.lock-screen{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.lock-box{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 22px}
+.lock-box h1{font-size:20px;margin:0 0 8px}
+.lock-box p{color:var(--sub);line-height:1.7;font-size:14px}
+.settings-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.settings-card h2{margin:0 0 8px;font-size:16px}
+.settings-card p{color:var(--sub);line-height:1.7;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap;font-size:14px}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:640px){
+  table{min-width:0}
+  .col-category,.col-created,.col-checked{display:none}
+  td.id{max-width:110px}
+  tbody td{padding:10px 9px}
+  thead th button{padding:10px 9px}
+  .filters{grid-template-columns:1fr 1fr}
+  .toggle{grid-column:1/-1}
+  .detail-rows .row{grid-template-columns:104px 1fr}
+}
 </style>
 </head>
 <body>
 <section id="lockScreen" class="lock-screen hidden">
   <div class="lock-box">
-    <div class="icon" aria-hidden="true">🔐</div>
     <h1>副業アカウント管理</h1>
     <p>暗号化モードです。パスフレーズを入力すると、この端末の中で復号して開きます。サーバーには送信されません。</p>
     <form id="unlockForm">
@@ -88,9 +144,17 @@ dialog::backdrop{background:rgba(30,10,20,.45)}
       <div class="filters">
         <select id="categoryFilter" aria-label="カテゴリ"><option value="">すべてのカテゴリ</option></select>
         <select id="statusFilter" aria-label="状態"><option value="">すべての状態</option><option>利用中</option><option>作成予定</option><option>停止中</option></select>
+        <label class="toggle"><input id="attentionFilter" type="checkbox">要対応のみ</label>
       </div>
     </div>
-    <div id="accountList"></div>
+    <p class="result-count" id="resultCount"></p>
+    <div class="table-wrap">
+      <table aria-label="アカウント一覧">
+        <thead><tr id="tableHead"></tr></thead>
+        <tbody id="accountRows"></tbody>
+      </table>
+      <div id="emptyState" class="empty hidden">該当するアカウントがありません。<br>下の「＋ 追加」から登録できます。</div>
+    </div>
   </section>
 
   <section id="settingsView" class="hidden">
@@ -105,12 +169,12 @@ dialog::backdrop{background:rgba(30,10,20,.45)}
         <div class="field"><label for="newPass">パスフレーズ（8文字以上）</label><input id="newPass" type="password" autocomplete="new-password"></div>
         <div class="field"><label for="newPass2">パスフレーズ（確認）</label><input id="newPass2" type="password" autocomplete="new-password"></div>
       </div>
-      <div class="actions"><button id="applyStorageMode" class="primary" type="button">保存モードを適用</button><button id="lockNow" class="ghost hidden" type="button">今すぐロック</button></div>
+      <div class="actions"><button id="applyStorageMode" class="primary" type="button">保存モードを適用</button><button id="lockNow" class="hidden" type="button">今すぐロック</button></div>
     </div>
     <div class="settings-card">
       <h2>バックアップ</h2>
       <p>機種変更やブラウザデータ削除に備えて、JSONで書き出せます。直接保存したパスワードも含まれるため、ファイルの扱いに注意してください。</p>
-      <div class="actions"><button id="exportBtn" type="button">書き出す</button><button id="importBtn" class="ghost" type="button">読み込む</button><input id="importFile" class="hidden" type="file" accept="application/json"></div>
+      <div class="actions"><button id="exportBtn" type="button">書き出す</button><button id="importBtn" type="button">読み込む</button><input id="importFile" class="hidden" type="file" accept="application/json"></div>
     </div>
     <div class="settings-card">
       <h2>ホーム画面に追加</h2>
@@ -119,15 +183,31 @@ dialog::backdrop{background:rgba(30,10,20,.45)}
   </section>
 </main>
 <nav class="bottom-nav" aria-label="メニュー">
-  <button id="navList" class="active" type="button">☰ 一覧</button>
-  <button id="addBtn" class="fab" type="button" aria-label="アカウントを追加">＋</button>
-  <button id="navSettings" type="button">⚙ 設定</button>
+  <button id="navList" class="active" type="button">一覧</button>
+  <button id="addBtn" class="add-btn" type="button">＋ 追加</button>
+  <button id="navSettings" type="button">設定</button>
 </nav>
 </div>
+
+<dialog id="detailDialog">
+  <div class="sheet">
+    <h2 id="detailTitle"></h2>
+    <p class="sub" id="detailSub"></p>
+    <dl class="detail-rows" id="detailRows"></dl>
+    <div class="actions" id="detailActions"></div>
+    <div class="actions" style="justify-content:space-between;border-top:1px solid var(--line-soft);padding-top:14px">
+      <button id="detailDelete" class="danger" type="button">削除</button>
+      <span style="flex:1"></span>
+      <button id="detailClose" type="button">閉じる</button>
+      <button id="detailEdit" class="primary" type="button">編集</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="editDialog">
   <form id="editForm" class="sheet" method="dialog">
     <h2 id="dialogTitle">アカウントを追加</h2>
+    <p class="sub">必須はサービス名のみです。</p>
     <input id="fId" type="hidden">
     <div class="field"><label for="fService">サービス名 *</label><input id="fService" required placeholder="例：X"></div>
     <div class="grid2">
@@ -154,11 +234,15 @@ dialog::backdrop{background:rgba(30,10,20,.45)}
       <div class="field"><label for="f2fa">2段階認証</label><select id="f2fa"><option>未確認</option><option>設定済み</option><option>未設定</option></select></div>
       <div class="field"><label for="f2faMethod">2段階認証の方法</label><input id="f2faMethod" placeholder="例：認証アプリ"></div>
     </div>
+    <div class="grid2">
+      <div class="field"><label for="fCreatedAt">作成日</label><input id="fCreatedAt" type="date"></div>
+      <div class="field"><label for="fLastCheckedAt">最終確認日</label><input id="fLastCheckedAt" type="date"></div>
+    </div>
     <div class="field"><label for="fMemo">メモ</label><textarea id="fMemo" rows="3"></textarea></div>
     <div class="actions" style="justify-content:space-between">
       <button id="deleteBtn" class="danger hidden" type="button">削除</button>
       <span style="flex:1"></span>
-      <button id="cancelBtn" class="ghost" type="button">キャンセル</button>
+      <button id="cancelBtn" type="button">キャンセル</button>
       <button class="primary" type="submit">保存</button>
     </div>
   </form>
@@ -171,18 +255,30 @@ const MODE_KEY="pwa-account-manager:mode";
 const DATA_KEY="pwa-account-manager:data";
 const VAULT_KEY="pwa-account-manager:vault";
 const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
 const seed=[
- {id:crypto.randomUUID(),service:"GitHub",category:"開発",status:"利用中",purpose:"診断サイト公開",username:"app-atelier",email:"",url:"https://github.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",memo:""},
- {id:crypto.randomUUID(),service:"楽天アフィリエイト",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://affiliate.rakuten.co.jp/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",memo:""},
- {id:crypto.randomUUID(),service:"A8.net",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://www.a8.net/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",memo:""},
- {id:crypto.randomUUID(),service:"X",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://x.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",memo:"表示名「わたしのタイプ診断」"},
- {id:crypto.randomUUID(),service:"TikTok",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.tiktok.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",memo:"表示名「わたしのタイプ診断」"},
- {id:crypto.randomUUID(),service:"Instagram",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.instagram.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",memo:"表示名「わたしのタイプ診断」"}
+ {id:crypto.randomUUID(),service:"GitHub",category:"開発",status:"利用中",purpose:"診断サイト公開",username:"app-atelier",email:"",url:"https://github.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
+ {id:crypto.randomUUID(),service:"楽天アフィリエイト",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://affiliate.rakuten.co.jp/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
+ {id:crypto.randomUUID(),service:"A8.net",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://www.a8.net/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
+ {id:crypto.randomUUID(),service:"X",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://x.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"},
+ {id:crypto.randomUUID(),service:"TikTok",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.tiktok.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"},
+ {id:crypto.randomUUID(),service:"Instagram",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.instagram.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"}
 ];
 let accounts=[];
 let cryptoKey=null;
 let vaultSalt=null;
+let detailId=null;
 const revealed=new Set();
+const sortState={key:"service",dir:1};
+const COLUMNS=[
+ {key:"service",label:"サービス名",cls:""},
+ {key:"username",label:"ID",cls:""},
+ {key:"category",label:"カテゴリ",cls:"col-category"},
+ {key:"status",label:"状態",cls:""},
+ {key:"twoFactor",label:"2段階認証",cls:""},
+ {key:"createdAt",label:"作成日",cls:"col-created"},
+ {key:"lastCheckedAt",label:"最終確認日",cls:"col-checked"}
+];
 const mode=()=>localStorage.getItem(MODE_KEY)||"plain";
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -204,9 +300,16 @@ async function save(){
  }
  render();
 }
+function normalize(a){
+ return{id:a.id||crypto.randomUUID(),service:a.service||"",category:a.category||"その他",status:a.status||"利用中",
+  purpose:a.purpose||"",username:a.username||"",email:a.email||"",url:a.url||"",
+  passwordMode:a.passwordMode==="direct"?"direct":"storage",storage:a.storage||"未確認",password:a.password||"",
+  twoFactor:a.twoFactor||"未確認",twoFactorMethod:a.twoFactorMethod||"",
+  createdAt:a.createdAt||"",lastCheckedAt:a.lastCheckedAt||"",memo:a.memo||""};
+}
 function loadPlain(){
  const raw=localStorage.getItem(DATA_KEY);
- accounts=raw?JSON.parse(raw):structuredClone(seed);
+ accounts=raw?JSON.parse(raw).map(normalize):structuredClone(seed);
  if(!raw)localStorage.setItem(DATA_KEY,JSON.stringify(accounts));
 }
 async function unlock(pass){
@@ -215,10 +318,50 @@ async function unlock(pass){
  vaultSalt=unb64(vault.salt);
  cryptoKey=await deriveKey(pass,vaultSalt);
  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(vault.iv)},cryptoKey,unb64(vault.data));
- accounts=JSON.parse(new TextDecoder().decode(plain));
+ accounts=JSON.parse(new TextDecoder().decode(plain)).map(normalize);
 }
 function needsStorage(a){return a.passwordMode!=="direct"&&(!a.storage||a.storage.trim()==="未確認")}
 function needs2fa(a){return a.twoFactor!=="設定済み"}
+function needsAttention(a){return needs2fa(a)||needsStorage(a)}
+function twoBadge(a){
+ return a.twoFactor==="設定済み"?'<span class="badge ok">設定済み</span>'
+  :a.twoFactor==="未設定"?'<span class="badge ng">未設定</span>'
+  :'<span class="badge unknown">未確認</span>';
+}
+function statusBadge(a){
+ return `<span class="badge${a.status==="利用中"?" status-active":""}">${esc(a.status)}</span>`;
+}
+function filteredSorted(){
+ const q=$("search").value.trim().toLowerCase();
+ const cat=$("categoryFilter").value, st=$("statusFilter").value;
+ const attention=$("attentionFilter").checked;
+ const list=accounts.filter(a=>{
+   const hay=[a.service,a.username,a.email,a.purpose,a.memo,a.category].join(" ").toLowerCase();
+   return(!q||hay.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st)&&(!attention||needsAttention(a));
+ });
+ const k=sortState.key,dir=sortState.dir;
+ list.sort((x,y)=>{
+   const vx=String(x[k]||""),vy=String(y[k]||"");
+   if(!vx&&vy)return 1;
+   if(vx&&!vy)return -1;
+   return vx.localeCompare(vy,"ja")*dir;
+ });
+ return list;
+}
+function renderHead(){
+ $("tableHead").innerHTML=COLUMNS.map(c=>{
+   const active=sortState.key===c.key;
+   const arrow=active?(sortState.dir===1?"▲":"▼"):"";
+   const aria=active?(sortState.dir===1?"ascending":"descending"):"none";
+   return `<th class="${c.cls}" aria-sort="${aria}"><button type="button" data-sort="${c.key}" aria-label="${c.label}で並び替え">${c.label}<span class="arrow">${arrow}</span></button></th>`;
+ }).join("");
+ document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{
+   const key=b.dataset.sort;
+   if(sortState.key===key)sortState.dir*=-1;
+   else{sortState.key=key;sortState.dir=1}
+   render();
+ });
+}
 function render(){
  $("statTotal").textContent=accounts.length;
  $("stat2fa").textContent=accounts.filter(needs2fa).length;
@@ -227,39 +370,79 @@ function render(){
  const cats=[...new Set(accounts.map(a=>a.category).filter(Boolean))];
  const current=$("categoryFilter").value;
  $("categoryFilter").innerHTML='<option value="">すべてのカテゴリ</option>'+cats.map(c=>`<option ${c===current?"selected":""}>${esc(c)}</option>`).join("");
- const q=$("search").value.trim().toLowerCase();
- const cat=$("categoryFilter").value, st=$("statusFilter").value;
- const list=accounts.filter(a=>{
-   const hay=[a.service,a.username,a.email,a.purpose,a.memo].join(" ").toLowerCase();
-   return(!q||hay.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st);
+ renderHead();
+ const list=filteredSorted();
+ $("resultCount").textContent=`${list.length} 件表示（全 ${accounts.length} 件）`;
+ $("emptyState").classList.toggle("hidden",list.length>0);
+ $("accountRows").innerHTML=list.map(a=>`<tr tabindex="0" data-detail="${a.id}" aria-label="${esc(a.service)}の詳細を開く">
+   <td class="service">${esc(a.service)}</td>
+   <td class="id" title="${esc(a.username)}">${esc(a.username)||"—"}</td>
+   <td class="col-category">${esc(a.category)}</td>
+   <td>${statusBadge(a)}</td>
+   <td>${twoBadge(a)}</td>
+   <td class="date col-created">${esc(a.createdAt)||"—"}</td>
+   <td class="date col-checked">${esc(a.lastCheckedAt)||"—"}</td>
+ </tr>`).join("");
+ document.querySelectorAll("[data-detail]").forEach(row=>{
+   row.onclick=()=>openDetail(row.dataset.detail);
+   row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDetail(row.dataset.detail)}};
  });
- $("accountList").innerHTML=list.length?list.map(cardHtml).join(""):'<div class="empty">該当するアカウントがありません。<br>右下の＋から追加できます。</div>';
- document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
- document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
- document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>{const id=b.dataset.reveal;revealed.has(id)?revealed.delete(id):revealed.add(id);render()});
+ if(detailId&&$("detailDialog").open){
+   const a=accounts.find(x=>x.id===detailId);
+   if(a)fillDetail(a);else $("detailDialog").close();
+ }
 }
-function cardHtml(a){
- const two=a.twoFactor==="設定済み"?'<span class="badge ok">2段階認証 設定済み</span>':a.twoFactor==="未設定"?'<span class="badge ng">2段階認証 未設定</span>':'<span class="badge unknown">2段階認証 未確認</span>';
- const passRow=a.passwordMode==="direct"
-   ?`<div class="row"><dt>パスワード</dt><dd>${revealed.has(a.id)?esc(a.password||"（未入力）"):"●●●●●●●●"}</dd></div>`
-   :`<div class="row"><dt>保管先</dt><dd>${esc(a.storage||"未確認")}</dd></div>`;
- return `<article class="card">
-  <div class="card-head"><div><h2>${esc(a.service)}</h2><div class="meta">${esc(a.category)}・${esc(a.status)}${a.purpose?"・"+esc(a.purpose):""}</div></div>
-  <div class="badges">${two}</div></div>
-  <dl class="rows">
-   ${a.username?`<div class="row"><dt>ID</dt><dd>${esc(a.username)}</dd></div>`:""}
-   ${a.email?`<div class="row"><dt>メール</dt><dd>${esc(a.email)}</dd></div>`:""}
-   ${passRow}
-   ${a.twoFactorMethod?`<div class="row"><dt>認証方法</dt><dd>${esc(a.twoFactorMethod)}</dd></div>`:""}
-   ${a.memo?`<div class="row"><dt>メモ</dt><dd>${esc(a.memo)}</dd></div>`:""}
-  </dl>
-  <div class="actions">
-   <button type="button" data-edit="${a.id}">編集</button>
-   ${a.username?`<button type="button" class="ghost" data-copy="${esc(a.username)}">IDコピー</button>`:""}
-   ${a.passwordMode==="direct"&&a.password?`<button type="button" class="ghost" data-reveal="${a.id}">${revealed.has(a.id)?"隠す":"パスワード表示"}</button><button type="button" class="ghost" data-copy="${esc(a.password)}">パスワードコピー</button>`:""}
-   ${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener"><button type="button" class="ghost">開く</button></a>`:""}
-  </div></article>`;
+function detailRow(label,value){
+ return value?`<div class="row"><dt>${label}</dt><dd>${value}</dd></div>`:"";
 }
+function fillDetail(a){
+ detailId=a.id;
+ $("detailTitle").textContent=a.service;
+ $("detailSub").textContent=[a.category,a.status,a.purpose].filter(Boolean).join("・");
+ const passValue=a.passwordMode==="direct"
+   ?(revealed.has(a.id)?esc(a.password||"（未入力）"):"●●●●●●●●")
+   :esc(a.storage||"未確認");
+ $("detailRows").innerHTML=
+   detailRow("ID・ユーザー名",esc(a.username))+
+   detailRow("登録メール",esc(a.email))+
+   detailRow("ログインURL",a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a>`:"")+
+   detailRow(a.passwordMode==="direct"?"パスワード（直接保存）":"パスワード保管先",passValue)+
+   detailRow("2段階認証",twoBadge(a)+(a.twoFactorMethod?`　${esc(a.twoFactorMethod)}`:""))+
+   detailRow("作成日",esc(a.createdAt))+
+   detailRow("最終確認日",esc(a.lastCheckedAt))+
+   detailRow("メモ",esc(a.memo));
+ const btns=[];
+ if(a.username)btns.push(`<button type="button" data-copy="${esc(a.username)}">IDコピー</button>`);
+ if(a.email)btns.push(`<button type="button" data-copy="${esc(a.email)}">メールコピー</button>`);
+ if(a.passwordMode==="direct"&&a.password){
+   btns.push(`<button type="button" data-reveal="${a.id}">${revealed.has(a.id)?"パスワードを隠す":"パスワード表示"}</button>`);
+   btns.push(`<button type="button" data-copy="${esc(a.password)}">パスワードコピー</button>`);
+ }
+ if(a.url)btns.push(`<a href="${esc(a.url)}" target="_blank" rel="noopener"><button type="button">ログイン画面を開く</button></a>`);
+ btns.push(`<button type="button" id="markChecked">今日確認済みにする</button>`);
+ $("detailActions").innerHTML=btns.join("");
+ document.querySelectorAll("#detailActions [data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+ document.querySelectorAll("#detailActions [data-reveal]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.reveal;
+   revealed.has(id)?revealed.delete(id):revealed.add(id);
+   fillDetail(a);
+ });
+ $("markChecked").onclick=async()=>{a.lastCheckedAt=today();await save();toast("最終確認日を更新しました")};
+}
+function openDetail(id){
+ const a=accounts.find(x=>x.id===id);
+ if(!a)return;
+ fillDetail(a);
+ if(!$("detailDialog").open)$("detailDialog").showModal();
+}
+$("detailClose").onclick=()=>{detailId=null;$("detailDialog").close()};
+$("detailEdit").onclick=()=>{const id=detailId;$("detailDialog").close();openEdit(id)};
+$("detailDelete").onclick=async()=>{
+ if(!confirm("このアカウントを削除しますか？"))return;
+ accounts=accounts.filter(a=>a.id!==detailId);
+ detailId=null;
+ await save();$("detailDialog").close();toast("削除しました");
+};
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);toast("コピーしました")}
  catch{toast("コピーできませんでした")}
@@ -287,6 +470,8 @@ function openEdit(id){
  $("fConsent").checked=!!(a&&a.passwordMode==="direct");
  $("f2fa").value=a?a.twoFactor:"未確認";
  $("f2faMethod").value=a?a.twoFactorMethod:"";
+ $("fCreatedAt").value=a?a.createdAt:today();
+ $("fLastCheckedAt").value=a?a.lastCheckedAt:today();
  $("fMemo").value=a?a.memo:"";
  $("deleteBtn").classList.toggle("hidden",!a);
  setPasswordModeUI();
@@ -303,7 +488,8 @@ $("editForm").addEventListener("submit",async e=>{
    service:$("fService").value.trim(),category:$("fCategory").value,status:$("fStatus").value,
    purpose:$("fPurpose").value.trim(),username:$("fUsername").value.trim(),email:$("fEmail").value.trim(),url:$("fUrl").value.trim(),
    passwordMode,storage:passwordMode==="storage"?$("fStorage").value.trim():"",password:passwordMode==="direct"?$("fPassword").value:"",
-   twoFactor:$("f2fa").value,twoFactorMethod:$("f2faMethod").value.trim(),memo:$("fMemo").value.trim()
+   twoFactor:$("f2fa").value,twoFactorMethod:$("f2faMethod").value.trim(),
+   createdAt:$("fCreatedAt").value,lastCheckedAt:$("fLastCheckedAt").value,memo:$("fMemo").value.trim()
  };
  const i=accounts.findIndex(a=>a.id===data.id);
  if(i>=0)accounts[i]=data;else accounts.unshift(data);
@@ -316,7 +502,7 @@ $("deleteBtn").onclick=async()=>{
  accounts=accounts.filter(a=>a.id!==id);
  await save();$("editDialog").close();toast("削除しました");
 };
-["search","categoryFilter","statusFilter"].forEach(id=>$(id).addEventListener("input",render));
+["search","categoryFilter","statusFilter","attentionFilter"].forEach(id=>$(id).addEventListener("input",render));
 function showView(settings){
  $("listView").classList.toggle("hidden",settings);
  $("settingsView").classList.toggle("hidden",!settings);
@@ -372,7 +558,7 @@ $("importFile").onchange=async e=>{
    const list=Array.isArray(data)?data:data.accounts;
    if(!Array.isArray(list))throw new Error("形式が違います");
    if(!confirm("現在のデータを読み込んだ内容で置き換えますか？"))return;
-   accounts=list.map(a=>({id:a.id||crypto.randomUUID(),service:a.service||"",category:a.category||"その他",status:a.status||"利用中",purpose:a.purpose||"",username:a.username||"",email:a.email||"",url:a.url||"",passwordMode:a.passwordMode==="direct"?"direct":"storage",storage:a.storage||"未確認",password:a.password||"",twoFactor:a.twoFactor||"未確認",twoFactorMethod:a.twoFactorMethod||"",memo:a.memo||""}));
+   accounts=list.map(normalize);
    await save();toast("読み込みました");
  }catch(err){alert("読み込みに失敗しました: "+err.message)}
  e.target.value="";

@@ -1,1 +1,20 @@
-{"background_color": "#fff7fa", "description": "副業アカウントを端末内だけで管理するPWA", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon.svg", "type": "image/svg+xml"}], "lang": "ja", "name": "副業アカウント管理", "orientation": "portrait", "scope": "./", "short_name": "アカウント管理", "start_url": "./index.html", "theme_color": "#e91e63"}
+{
+  "background_color": "#f4f6f8",
+  "description": "副業アカウントを端末内だけで管理するPWA",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "ja",
+  "name": "副業アカウント管理",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "アカウント管理",
+  "start_url": "./index.html",
+  "theme_color": "#1f2a44"
+}
