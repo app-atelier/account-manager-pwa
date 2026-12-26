@@ -33,6 +33,16 @@ main{max-width:960px;margin:0 auto;padding:14px 14px 24px}
 .stat b{display:block;font-size:22px;line-height:1.2;font-weight:700}
 .stat span{font-size:12px;color:var(--sub)}
 .stat.alert b{color:var(--danger)}.stat.warn b{color:var(--warn)}
+.mail-summary{font-size:12px;color:var(--sub);margin:-4px 2px 10px}
+body.hide-dashboard .mail-summary{display:none}
+.email-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 0;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.email-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--line-soft);color:var(--slate);padding:8px 12px;font-size:13px;font-weight:600;max-width:260px}
+.email-tab .tab-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.email-tab .tab-count{flex:none;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:999px;background:var(--card);color:var(--slate);border:1px solid var(--line)}
+.email-tab:hover{color:var(--text)}
+.email-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.email-tab.active .tab-count{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+.email-tab:focus-visible{outline:2px solid var(--navy-2);outline-offset:2px}
 .toolbar{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:12px}
 input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 2px rgba(44,58,92,.18)}
@@ -154,6 +164,8 @@ body.hide-dashboard .dashboard{display:none}
       <div class="stat warn"><b id="statStorage">0</b><span>保管先 未確認</span></div>
       <div class="stat warn"><b id="statStale">0</b><span>確認期限 超過</span></div>
     </div>
+    <p class="mail-summary" id="mailSummary" aria-label="メールアドレス別件数"></p>
+    <div class="email-tabs" id="emailTabs" role="tablist" aria-label="メールアドレス別シート"></div>
     <div class="toolbar">
       <input id="search" type="search" placeholder="サービス名・ID・メールで検索" aria-label="検索">
       <div class="filters">
@@ -334,6 +346,7 @@ let cryptoKey=null;
 let vaultSalt=null;
 let detailId=null;
 const revealed=new Set();
+let activeEmailTab=""; // ""=すべて / "__none__"=メール未登録 / それ以外は正規化したメールアドレス
 const sortState=(()=>{const[k,d]=settings.defaultSort.split(":");return{key:k||"service",dir:Number(d)||1}})();
 const COLUMNS=[
  {key:"service",label:"サービス名",cls:""},
@@ -401,13 +414,42 @@ function twoBadge(a){
 function statusBadge(a){
  return `<span class="badge${a.status==="利用中"?" status-active":""}">${esc(a.status)}</span>`;
 }
+function emailKey(a){return String(a.email||"").trim().toLowerCase()}
+function emailGroups(){
+ const map=new Map();let none=0;
+ for(const a of accounts){
+   const key=emailKey(a);
+   if(!key){none++;continue}
+   if(!map.has(key))map.set(key,{key,label:String(a.email).trim(),count:0});
+   map.get(key).count++;
+ }
+ return{groups:[...map.values()].sort((x,y)=>x.label.localeCompare(y.label,"ja")),none};
+}
+function renderEmailTabs(){
+ const{groups,none}=emailGroups();
+ if(activeEmailTab&&activeEmailTab!=="__none__"&&!groups.some(g=>g.key===activeEmailTab))activeEmailTab="";
+ const tabs=[{key:"",label:"すべて",count:accounts.length},
+   ...groups,
+   {key:"__none__",label:"メール未登録",count:none}];
+ $("emailTabs").innerHTML=tabs.map(t=>{
+   const active=activeEmailTab===t.key;
+   return `<button type="button" role="tab" class="email-tab${active?" active":""}" data-email-tab="${esc(t.key)}" aria-selected="${active}" title="${esc(t.label)}"><span class="tab-label">${esc(t.label)}</span><span class="tab-count">${t.count}</span></button>`;
+ }).join("");
+ document.querySelectorAll("[data-email-tab]").forEach(b=>b.onclick=()=>{
+   activeEmailTab=b.dataset.emailTab;render();
+ });
+ $("mailSummary").textContent=groups.length
+   ?`メール別: ${groups.map(g=>`${g.label} ${g.count}件`).join(" ／ ")}${none?` ／ 未登録 ${none}件`:""}`
+   :`メール別: 登録メール未入力 ${none}件`;
+}
 function filteredSorted(){
  const q=$("search").value.trim().toLowerCase();
  const cat=$("categoryFilter").value, st=$("statusFilter").value;
  const attention=$("attentionFilter").checked;
  const list=accounts.filter(a=>{
    const hay=[a.service,a.username,a.email,a.purpose,a.memo,a.category].join(" ").toLowerCase();
-   return(!q||hay.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st)&&(!attention||needsAttention(a));
+   const emailOk=!activeEmailTab||(activeEmailTab==="__none__"?!emailKey(a):emailKey(a)===activeEmailTab);
+   return emailOk&&(!q||hay.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st)&&(!attention||needsAttention(a));
  });
  const k=sortState.key,dir=sortState.dir;
  list.sort((x,y)=>{
@@ -441,6 +483,7 @@ function render(){
  const cats=[...new Set(accounts.map(a=>a.category).filter(Boolean))];
  const current=$("categoryFilter").value;
  $("categoryFilter").innerHTML='<option value="">すべてのカテゴリ</option>'+cats.map(c=>`<option ${c===current?"selected":""}>${esc(c)}</option>`).join("");
+ renderEmailTabs();
  renderHead();
  const list=filteredSorted();
  $("resultCount").textContent=`${list.length} 件表示（全 ${accounts.length} 件）`;
@@ -544,7 +587,7 @@ function openEdit(id){
  $("fStatus").value=a?a.status:"作成予定";
  $("fPurpose").value=a?a.purpose:"";
  $("fUsername").value=a?a.username:"";
- $("fEmail").value=a?a.email:"";
+ $("fEmail").value=a?a.email:(activeEmailTab&&activeEmailTab!=="__none__"?activeEmailTab:"");
  $("fUrl").value=a?a.url:"";
  document.querySelector(`input[name="passwordMode"][value="${a?a.passwordMode:"storage"}"]`).checked=true;
  $("fStorage").value=a?a.storage:"未確認";
