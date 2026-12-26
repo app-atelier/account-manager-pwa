@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e91e63">
+<meta name="description" content="副業アカウントを端末内だけで管理するPWA">
+<title>副業アカウント管理</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--pink:#e91e63;--pink-d:#c2185b;--violet:#7b1fa2;--bg:#fff7fa;--card:#fff;--text:#2b2026;--sub:#7a6a72;--line:#f2d7e1;--ok:#1b8a4b;--warn:#b26a00;--danger:#c62828;--radius:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1419;--card:#2a1d24;--text:#f7edf2;--sub:#c4aeb9;--line:#4a3340}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px;border-radius:0 0 24px 24px;box-shadow:0 8px 24px rgba(194,24,91,.25)}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:13px;opacity:.92}
+main{max-width:760px;margin:0 auto;padding:16px}
+.dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 10px;text-align:center}
+.stat b{display:block;font-size:28px;line-height:1}.stat span{font-size:12px;color:var(--sub)}
+.stat.alert b{color:var(--danger)}.stat.warn b{color:var(--warn)}
+.toolbar{position:sticky;top:86px;z-index:10;background:var(--bg);padding:6px 0 10px}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(233,30,99,.15)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:0 0 12px;box-shadow:0 4px 16px rgba(80,20,45,.05)}
+.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.card h2{margin:0;font-size:18px;word-break:break-word}.meta{color:var(--sub);font-size:13px;margin-top:4px;line-height:1.6;word-break:break-all}
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.badge{font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;background:#ffe3ef;color:var(--pink-d)}
+.badge.ok{background:#e2f4e8;color:var(--ok)}.badge.ng{background:#fde4e4;color:var(--danger)}.badge.unknown{background:#fff1d6;color:var(--warn)}
+.rows{margin-top:12px;display:grid;gap:8px;font-size:14px}.row{display:grid;grid-template-columns:104px 1fr;gap:10px}.row dt{color:var(--sub)}.row dd{margin:0;word-break:break-all}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;border:0;border-radius:999px;padding:11px 16px;font-weight:700;cursor:pointer;background:#ffe3ef;color:var(--pink-d)}
+button.primary{background:var(--pink);color:#fff}button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}button.danger{background:#fde4e4;color:var(--danger)}
+button:active{transform:scale(.98)}
+.empty{text-align:center;color:var(--sub);padding:44px 16px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius)}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 76px 1fr;align-items:end;gap:8px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.bottom-nav button{background:transparent;color:var(--sub);padding:12px 8px}.bottom-nav button.active{color:var(--pink-d)}
+.fab{width:64px;height:64px;border-radius:50%!important;background:linear-gradient(135deg,var(--pink),var(--violet))!important;color:#fff!important;font-size:34px;line-height:1;box-shadow:0 10px 24px rgba(194,24,91,.35);justify-self:center;margin-top:-28px}
+dialog{border:0;border-radius:24px 24px 0 0;padding:0;width:min(760px,100%);max-width:none;margin:auto auto 0;background:var(--card);color:var(--text);max-height:92dvh}
+dialog::backdrop{background:rgba(30,10,20,.45)}
+.sheet{padding:20px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto;max-height:92dvh}
+.sheet h2{margin:0 0 16px}.field{margin-bottom:14px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--sub)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.notice{border-radius:14px;padding:13px 14px;font-size:13px;line-height:1.7;background:#fff1d6;color:#6d4300;margin:12px 0}
+.notice.danger-note{background:#fde4e4;color:#7f1717}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.6}.check input{width:22px;height:22px;flex:none;margin-top:1px}
+.radio-cards{display:grid;gap:10px}.radio-card{display:flex;gap:10px;border:1px solid var(--line);border-radius:16px;padding:14px;align-items:flex-start}.radio-card input{width:22px;height:22px;flex:none}
+.radio-card b{display:block}.radio-card span{font-size:13px;color:var(--sub);line-height:1.6}
+.hidden{display:none!important}
+.lock-screen{min-height:100dvh;display:grid;place-items:center;padding:20px}.lock-box{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 22px;text-align:center}
+.lock-box .icon{font-size:48px}.lock-box h1{font-size:22px}.lock-box p{color:var(--sub);line-height:1.7;font-size:14px}
+.settings-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}.settings-card h2{margin:0 0 10px;font-size:18px}.settings-card p{color:var(--sub);line-height:1.7;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2b2026;color:#fff;padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:520px){.dashboard{grid-template-columns:repeat(3,1fr)}.stat b{font-size:24px}.row{grid-template-columns:92px 1fr}.grid2{grid-template-columns:1fr 1fr}.toolbar{top:82px}}
+</style>
+</head>
+<body>
+<section id="lockScreen" class="lock-screen hidden">
+  <div class="lock-box">
+    <div class="icon" aria-hidden="true">🔐</div>
+    <h1>副業アカウント管理</h1>
+    <p>暗号化モードです。パスフレーズを入力すると、この端末の中で復号して開きます。サーバーには送信されません。</p>
+    <form id="unlockForm">
+      <div class="field"><label for="unlockPass">パスフレーズ</label><input id="unlockPass" type="password" autocomplete="current-password" required></div>
+      <button class="primary" style="width:100%" type="submit">開く</button>
+      <p id="unlockError" style="color:var(--danger)"></p>
+    </form>
+  </div>
+</section>
+
+<div id="app">
+<header>
+  <h1>副業アカウント管理</h1>
+  <p id="storageLabel">端末内保存のみ・サーバー送信なし</p>
+</header>
+<main>
+  <section id="listView">
+    <div class="dashboard" aria-label="ダッシュボード">
+      <div class="stat"><b id="statTotal">0</b><span>アカウント</span></div>
+      <div class="stat alert"><b id="stat2fa">0</b><span>2段階認証 要対応</span></div>
+      <div class="stat warn"><b id="statStorage">0</b><span>保管先 未確認</span></div>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="サービス名・ID・メールで検索" aria-label="検索">
+      <div class="filters">
+        <select id="categoryFilter" aria-label="カテゴリ"><option value="">すべてのカテゴリ</option></select>
+        <select id="statusFilter" aria-label="状態"><option value="">すべての状態</option><option>利用中</option><option>作成予定</option><option>停止中</option></select>
+      </div>
+    </div>
+    <div id="accountList"></div>
+  </section>
+
+  <section id="settingsView" class="hidden">
+    <div class="settings-card">
+      <h2>保存モード</h2>
+      <p>データはこの端末のブラウザ内（localStorage）だけに保存され、サーバーには送信されません。平文モードはすぐ開けますが、端末やブラウザを使える人には中身が見えます。暗号化モードはパスフレーズでAES-GCM暗号化して保存します。</p>
+      <div class="radio-cards">
+        <label class="radio-card"><input type="radio" name="storageMode" value="plain"><span><b>平文モード</b><span>パスフレーズなしですぐ開ける。直接保存したパスワードも平文で端末内に残ります。</span></span></label>
+        <label class="radio-card"><input type="radio" name="storageMode" value="encrypted"><span><b>パスフレーズ暗号化モード</b><span>開くときにパスフレーズが必要。忘れると復旧できません。</span></span></label>
+      </div>
+      <div id="passphraseFields" class="hidden" style="margin-top:14px">
+        <div class="field"><label for="newPass">パスフレーズ（8文字以上）</label><input id="newPass" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="newPass2">パスフレーズ（確認）</label><input id="newPass2" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="actions"><button id="applyStorageMode" class="primary" type="button">保存モードを適用</button><button id="lockNow" class="ghost hidden" type="button">今すぐロック</button></div>
+    </div>
+    <div class="settings-card">
+      <h2>バックアップ</h2>
+      <p>機種変更やブラウザデータ削除に備えて、JSONで書き出せます。直接保存したパスワードも含まれるため、ファイルの扱いに注意してください。</p>
+      <div class="actions"><button id="exportBtn" type="button">書き出す</button><button id="importBtn" class="ghost" type="button">読み込む</button><input id="importFile" class="hidden" type="file" accept="application/json"></div>
+    </div>
+    <div class="settings-card">
+      <h2>ホーム画面に追加</h2>
+      <p>iPhoneはSafariの共有ボタンから「ホーム画面に追加」、Androidはブラウザメニューの「アプリをインストール」から追加できます。</p>
+    </div>
+  </section>
+</main>
+<nav class="bottom-nav" aria-label="メニュー">
+  <button id="navList" class="active" type="button">☰ 一覧</button>
+  <button id="addBtn" class="fab" type="button" aria-label="アカウントを追加">＋</button>
+  <button id="navSettings" type="button">⚙ 設定</button>
+</nav>
+</div>
+
+<dialog id="editDialog">
+  <form id="editForm" class="sheet" method="dialog">
+    <h2 id="dialogTitle">アカウントを追加</h2>
+    <input id="fId" type="hidden">
+    <div class="field"><label for="fService">サービス名 *</label><input id="fService" required placeholder="例：X"></div>
+    <div class="grid2">
+      <div class="field"><label for="fCategory">カテゴリ</label><select id="fCategory"><option>SNS</option><option>開発</option><option>収益</option><option>販売</option><option>その他</option></select></div>
+      <div class="field"><label for="fStatus">状態</label><select id="fStatus"><option>利用中</option><option>作成予定</option><option>停止中</option></select></div>
+    </div>
+    <div class="field"><label for="fPurpose">用途</label><input id="fPurpose" placeholder="例：診断サイトの集客"></div>
+    <div class="field"><label for="fUsername">ID・ユーザー名</label><input id="fUsername" autocomplete="username"></div>
+    <div class="field"><label for="fEmail">登録メール</label><input id="fEmail" type="email" autocomplete="email"></div>
+    <div class="field"><label for="fUrl">ログインURL</label><input id="fUrl" type="url" inputmode="url" placeholder="https://"></div>
+    <div class="field"><label>パスワードの扱い</label>
+      <div class="radio-cards">
+        <label class="radio-card"><input type="radio" name="passwordMode" value="storage" checked><span><b>保管先のみ記録</b><span>パスワード本体はパスワードマネージャー等に置き、ここには保管先だけ書きます。</span></span></label>
+        <label class="radio-card"><input type="radio" name="passwordMode" value="direct"><span><b>直接保存</b><span>このアプリ内にパスワードを保存し、伏せ字＋タップ表示で確認できます。</span></span></label>
+      </div>
+    </div>
+    <div id="storageField" class="field"><label for="fStorage">パスワード保管先</label><input id="fStorage" placeholder="例：iCloudキーチェーン／1Password／未確認"></div>
+    <div id="directFields" class="hidden">
+      <div class="notice danger-note">直接保存すると、パスワードがこの端末内に残ります。平文モードでは端末やブラウザを使える人が読み取れる可能性があります。暗号化モードでも、開いた状態では表示できます。リスクを理解したうえで使ってください。</div>
+      <div class="field"><label for="fPassword">パスワード</label><input id="fPassword" type="password" autocomplete="new-password"></div>
+      <label class="check"><input id="fConsent" type="checkbox"><span>上記のリスクを理解し、このアカウントのパスワードを直接保存します。</span></label>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="field"><label for="f2fa">2段階認証</label><select id="f2fa"><option>未確認</option><option>設定済み</option><option>未設定</option></select></div>
+      <div class="field"><label for="f2faMethod">2段階認証の方法</label><input id="f2faMethod" placeholder="例：認証アプリ"></div>
+    </div>
+    <div class="field"><label for="fMemo">メモ</label><textarea id="fMemo" rows="3"></textarea></div>
+    <div class="actions" style="justify-content:space-between">
+      <button id="deleteBtn" class="danger hidden" type="button">削除</button>
+      <span style="flex:1"></span>
+      <button id="cancelBtn" class="ghost" type="button">キャンセル</button>
+      <button class="primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+"use strict";
+const MODE_KEY="pwa-account-manager:mode";
+const DATA_KEY="pwa-account-manager:data";
+const VAULT_KEY="pwa-account-manager:vault";
+const $=id=>document.getElementById(id);
+const seed=[
+ {id:crypto.randomUUID(),service:"GitHub",category:"開発",status:"利用中",purpose:"診断サイト公開",username:"app-atelier",email:"",url:"https://github.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",memo:""},
+ {id:crypto.randomUUID(),service:"楽天アフィリエイト",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://affiliate.rakuten.co.jp/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",memo:""},
+ {id:crypto.randomUUID(),service:"A8.net",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://www.a8.net/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",memo:""},
+ {id:crypto.randomUUID(),service:"X",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://x.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",memo:"表示名「わたしのタイプ診断」"},
+ {id:crypto.randomUUID(),service:"TikTok",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.tiktok.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",memo:"表示名「わたしのタイプ診断」"},
+ {id:crypto.randomUUID(),service:"Instagram",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.instagram.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",memo:"表示名「わたしのタイプ診断」"}
+];
+let accounts=[];
+let cryptoKey=null;
+let vaultSalt=null;
+const revealed=new Set();
+const mode=()=>localStorage.getItem(MODE_KEY)||"plain";
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function b64(bytes){let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
+function unb64(str){return Uint8Array.from(atob(str),c=>c.charCodeAt(0))}
+async function deriveKey(pass,salt){
+ const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:210000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function save(){
+ if(mode()==="encrypted"){
+   if(!cryptoKey||!vaultSalt)throw new Error("ロックされています");
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,new TextEncoder().encode(JSON.stringify(accounts)));
+   localStorage.setItem(VAULT_KEY,JSON.stringify({salt:b64(vaultSalt),iv:b64(iv),data:b64(new Uint8Array(cipher))}));
+   localStorage.removeItem(DATA_KEY);
+ }else{
+   localStorage.setItem(DATA_KEY,JSON.stringify(accounts));
+ }
+ render();
+}
+function loadPlain(){
+ const raw=localStorage.getItem(DATA_KEY);
+ accounts=raw?JSON.parse(raw):structuredClone(seed);
+ if(!raw)localStorage.setItem(DATA_KEY,JSON.stringify(accounts));
+}
+async function unlock(pass){
+ const vault=JSON.parse(localStorage.getItem(VAULT_KEY)||"null");
+ if(!vault)throw new Error("暗号化データがありません");
+ vaultSalt=unb64(vault.salt);
+ cryptoKey=await deriveKey(pass,vaultSalt);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(vault.iv)},cryptoKey,unb64(vault.data));
+ accounts=JSON.parse(new TextDecoder().decode(plain));
+}
+function needsStorage(a){return a.passwordMode!=="direct"&&(!a.storage||a.storage.trim()==="未確認")}
+function needs2fa(a){return a.twoFactor!=="設定済み"}
+function render(){
+ $("statTotal").textContent=accounts.length;
+ $("stat2fa").textContent=accounts.filter(needs2fa).length;
+ $("statStorage").textContent=accounts.filter(needsStorage).length;
+ $("storageLabel").textContent=mode()==="encrypted"?"暗号化モード・端末内保存のみ":"平文モード・端末内保存のみ";
+ const cats=[...new Set(accounts.map(a=>a.category).filter(Boolean))];
+ const current=$("categoryFilter").value;
+ $("categoryFilter").innerHTML='<option value="">すべてのカテゴリ</option>'+cats.map(c=>`<option ${c===current?"selected":""}>${esc(c)}</option>`).join("");
+ const q=$("search").value.trim().toLowerCase();
+ const cat=$("categoryFilter").value, st=$("statusFilter").value;
+ const list=accounts.filter(a=>{
+   const hay=[a.service,a.username,a.email,a.purpose,a.memo].join(" ").toLowerCase();
+   return(!q||hay.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st);
+ });
+ $("accountList").innerHTML=list.length?list.map(cardHtml).join(""):'<div class="empty">該当するアカウントがありません。<br>右下の＋から追加できます。</div>';
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
+ document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+ document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>{const id=b.dataset.reveal;revealed.has(id)?revealed.delete(id):revealed.add(id);render()});
+}
+function cardHtml(a){
+ const two=a.twoFactor==="設定済み"?'<span class="badge ok">2段階認証 設定済み</span>':a.twoFactor==="未設定"?'<span class="badge ng">2段階認証 未設定</span>':'<span class="badge unknown">2段階認証 未確認</span>';
+ const passRow=a.passwordMode==="direct"
+   ?`<div class="row"><dt>パスワード</dt><dd>${revealed.has(a.id)?esc(a.password||"（未入力）"):"●●●●●●●●"}</dd></div>`
+   :`<div class="row"><dt>保管先</dt><dd>${esc(a.storage||"未確認")}</dd></div>`;
+ return `<article class="card">
+  <div class="card-head"><div><h2>${esc(a.service)}</h2><div class="meta">${esc(a.category)}・${esc(a.status)}${a.purpose?"・"+esc(a.purpose):""}</div></div>
+  <div class="badges">${two}</div></div>
+  <dl class="rows">
+   ${a.username?`<div class="row"><dt>ID</dt><dd>${esc(a.username)}</dd></div>`:""}
+   ${a.email?`<div class="row"><dt>メール</dt><dd>${esc(a.email)}</dd></div>`:""}
+   ${passRow}
+   ${a.twoFactorMethod?`<div class="row"><dt>認証方法</dt><dd>${esc(a.twoFactorMethod)}</dd></div>`:""}
+   ${a.memo?`<div class="row"><dt>メモ</dt><dd>${esc(a.memo)}</dd></div>`:""}
+  </dl>
+  <div class="actions">
+   <button type="button" data-edit="${a.id}">編集</button>
+   ${a.username?`<button type="button" class="ghost" data-copy="${esc(a.username)}">IDコピー</button>`:""}
+   ${a.passwordMode==="direct"&&a.password?`<button type="button" class="ghost" data-reveal="${a.id}">${revealed.has(a.id)?"隠す":"パスワード表示"}</button><button type="button" class="ghost" data-copy="${esc(a.password)}">パスワードコピー</button>`:""}
+   ${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener"><button type="button" class="ghost">開く</button></a>`:""}
+  </div></article>`;
+}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);toast("コピーしました")}
+ catch{toast("コピーできませんでした")}
+}
+function setPasswordModeUI(){
+ const direct=document.querySelector('input[name="passwordMode"]:checked').value==="direct";
+ $("directFields").classList.toggle("hidden",!direct);
+ $("storageField").classList.toggle("hidden",direct);
+}
+document.querySelectorAll('input[name="passwordMode"]').forEach(r=>r.onchange=setPasswordModeUI);
+function openEdit(id){
+ const a=id?accounts.find(x=>x.id===id):null;
+ $("dialogTitle").textContent=a?"アカウントを編集":"アカウントを追加";
+ $("fId").value=a?a.id:"";
+ $("fService").value=a?a.service:"";
+ $("fCategory").value=a?a.category:"SNS";
+ $("fStatus").value=a?a.status:"作成予定";
+ $("fPurpose").value=a?a.purpose:"";
+ $("fUsername").value=a?a.username:"";
+ $("fEmail").value=a?a.email:"";
+ $("fUrl").value=a?a.url:"";
+ document.querySelector(`input[name="passwordMode"][value="${a?a.passwordMode:"storage"}"]`).checked=true;
+ $("fStorage").value=a?a.storage:"未確認";
+ $("fPassword").value=a?a.password:"";
+ $("fConsent").checked=!!(a&&a.passwordMode==="direct");
+ $("f2fa").value=a?a.twoFactor:"未確認";
+ $("f2faMethod").value=a?a.twoFactorMethod:"";
+ $("fMemo").value=a?a.memo:"";
+ $("deleteBtn").classList.toggle("hidden",!a);
+ setPasswordModeUI();
+ $("editDialog").showModal();
+}
+$("addBtn").onclick=()=>openEdit("");
+$("cancelBtn").onclick=()=>$("editDialog").close();
+$("editForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const passwordMode=document.querySelector('input[name="passwordMode"]:checked').value;
+ if(passwordMode==="direct"&&!$("fConsent").checked){alert("直接保存するには、警告への同意チェックが必要です。");return}
+ const data={
+   id:$("fId").value||crypto.randomUUID(),
+   service:$("fService").value.trim(),category:$("fCategory").value,status:$("fStatus").value,
+   purpose:$("fPurpose").value.trim(),username:$("fUsername").value.trim(),email:$("fEmail").value.trim(),url:$("fUrl").value.trim(),
+   passwordMode,storage:passwordMode==="storage"?$("fStorage").value.trim():"",password:passwordMode==="direct"?$("fPassword").value:"",
+   twoFactor:$("f2fa").value,twoFactorMethod:$("f2faMethod").value.trim(),memo:$("fMemo").value.trim()
+ };
+ const i=accounts.findIndex(a=>a.id===data.id);
+ if(i>=0)accounts[i]=data;else accounts.unshift(data);
+ await save();
+ $("editDialog").close();toast("保存しました");
+});
+$("deleteBtn").onclick=async()=>{
+ const id=$("fId").value;
+ if(!confirm("このアカウントを削除しますか？"))return;
+ accounts=accounts.filter(a=>a.id!==id);
+ await save();$("editDialog").close();toast("削除しました");
+};
+["search","categoryFilter","statusFilter"].forEach(id=>$(id).addEventListener("input",render));
+function showView(settings){
+ $("listView").classList.toggle("hidden",settings);
+ $("settingsView").classList.toggle("hidden",!settings);
+ $("navList").classList.toggle("active",!settings);
+ $("navSettings").classList.toggle("active",settings);
+ if(settings)syncSettings();
+ window.scrollTo({top:0});
+}
+$("navList").onclick=()=>showView(false);
+$("navSettings").onclick=()=>showView(true);
+function syncSettings(){
+ document.querySelector(`input[name="storageMode"][value="${mode()}"]`).checked=true;
+ $("passphraseFields").classList.add("hidden");
+ $("lockNow").classList.toggle("hidden",mode()!=="encrypted");
+}
+document.querySelectorAll('input[name="storageMode"]').forEach(r=>r.onchange=()=>{
+ $("passphraseFields").classList.toggle("hidden",!(r.value==="encrypted"&&r.checked&&mode()!=="encrypted"));
+});
+$("applyStorageMode").onclick=async()=>{
+ const selected=document.querySelector('input[name="storageMode"]:checked').value;
+ try{
+  if(selected==="encrypted"&&mode()!=="encrypted"){
+    const p1=$("newPass").value,p2=$("newPass2").value;
+    if(p1.length<8){alert("パスフレーズは8文字以上にしてください。");return}
+    if(p1!==p2){alert("パスフレーズが一致しません。");return}
+    if(!confirm("暗号化モードに切り替えます。パスフレーズを忘れると復旧できません。続けますか？"))return;
+    vaultSalt=crypto.getRandomValues(new Uint8Array(16));
+    cryptoKey=await deriveKey(p1,vaultSalt);
+    localStorage.setItem(MODE_KEY,"encrypted");
+    await save();
+    $("newPass").value=$("newPass2").value="";
+    toast("暗号化モードにしました");
+  }else if(selected==="plain"&&mode()==="encrypted"){
+    if(!confirm("平文モードに戻します。直接保存したパスワードも平文で端末内に保存されます。続けますか？"))return;
+    localStorage.setItem(MODE_KEY,"plain");
+    localStorage.removeItem(VAULT_KEY);
+    cryptoKey=null;vaultSalt=null;
+    await save();toast("平文モードにしました");
+  }else toast("変更はありません");
+  syncSettings();render();
+ }catch(err){alert("切り替えに失敗しました: "+err.message)}
+};
+$("lockNow").onclick=()=>location.reload();
+$("exportBtn").onclick=()=>{
+ const blob=new Blob([JSON.stringify({accounts},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="account-manager-backup.json";a.click();URL.revokeObjectURL(a.href);
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+   const data=JSON.parse(await file.text());
+   const list=Array.isArray(data)?data:data.accounts;
+   if(!Array.isArray(list))throw new Error("形式が違います");
+   if(!confirm("現在のデータを読み込んだ内容で置き換えますか？"))return;
+   accounts=list.map(a=>({id:a.id||crypto.randomUUID(),service:a.service||"",category:a.category||"その他",status:a.status||"利用中",purpose:a.purpose||"",username:a.username||"",email:a.email||"",url:a.url||"",passwordMode:a.passwordMode==="direct"?"direct":"storage",storage:a.storage||"未確認",password:a.password||"",twoFactor:a.twoFactor||"未確認",twoFactorMethod:a.twoFactorMethod||"",memo:a.memo||""}));
+   await save();toast("読み込みました");
+ }catch(err){alert("読み込みに失敗しました: "+err.message)}
+ e.target.value="";
+};
+$("unlockForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ try{
+   await unlock($("unlockPass").value);
+   $("unlockPass").value="";
+   $("lockScreen").classList.add("hidden");
+   $("app").classList.remove("hidden");
+   render();
+ }catch{$("unlockError").textContent="パスフレーズが違うか、データが壊れています。"}
+});
+if(mode()==="encrypted"&&localStorage.getItem(VAULT_KEY)){
+ $("app").classList.add("hidden");
+ $("lockScreen").classList.remove("hidden");
+}else{
+ if(mode()==="encrypted")localStorage.setItem(MODE_KEY,"plain");
+ loadPlain();render();
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
