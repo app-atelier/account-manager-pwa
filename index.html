@@ -16,12 +16,12 @@
   --ok:#1e7a46;--ok-bg:#e6f3ec;--warn:#9a6200;--warn-bg:#fdf0d5;
   --danger:#b3261e;--danger-bg:#fbe9e7;--radius:8px;
 }
-@media(prefers-color-scheme:dark){:root{
+:root[data-theme="dark"]{
   --navy:#141c2e;--navy-2:#22304e;--slate:#93a3ba;--bg:#10151f;--card:#1a2233;
   --text:#e8edf5;--sub:#9aa8bd;--line:#33415c;--line-soft:#27334a;
   --ok:#5fc98d;--ok-bg:#173325;--warn:#e3b356;--warn-bg:#3a2f14;
   --danger:#f08a84;--danger-bg:#3d1d1b;
-}}
+}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;padding-bottom:calc(76px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
@@ -58,7 +58,7 @@ td.date{color:var(--sub);font-size:13px}
 .badge.ng{background:var(--danger-bg);color:var(--danger)}
 .badge.unknown{background:var(--warn-bg);color:var(--warn)}
 .badge.status-active{background:#e3eaf6;color:var(--navy-2)}
-@media(prefers-color-scheme:dark){.badge.status-active{background:#26365a;color:#c3d2ee}}
+:root[data-theme="dark"] .badge.status-active{background:#26365a;color:#c3d2ee}
 .empty{text-align:center;color:var(--sub);padding:40px 16px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 button{font:inherit;border:1px solid var(--line);border-radius:6px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--card);color:var(--text)}
@@ -100,6 +100,20 @@ dialog::backdrop{background:rgba(15,22,38,.5)}
 .settings-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
 .settings-card h2{margin:0 0 8px;font-size:16px}
 .settings-card p{color:var(--sub);line-height:1.7;font-size:14px}
+body[data-density="compact"]{font-size:14px}
+body[data-density="compact"] tbody td{padding:6px 10px}
+body[data-density="compact"] thead th button{padding:7px 10px}
+body[data-density="compact"] .stat{padding:7px 10px}
+body[data-density="compact"] .stat b{font-size:19px}
+body.hide-dashboard .dashboard{display:none}
+.dashboard{grid-template-columns:repeat(4,1fr)}
+@media(max-width:640px){.dashboard{grid-template-columns:repeat(2,1fr)}}
+.setting-row{display:grid;grid-template-columns:1fr minmax(150px,220px);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line-soft)}
+.setting-row:first-of-type{border-top:0}
+.setting-row b{display:block;font-size:14px}
+.setting-row span{font-size:12px;color:var(--sub);line-height:1.6}
+.setting-row .check{justify-content:flex-end}
+.column-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap;font-size:14px}
 .toast.show{opacity:1;transform:translateX(-50%)}
 @media(max-width:640px){
@@ -138,6 +152,7 @@ dialog::backdrop{background:rgba(15,22,38,.5)}
       <div class="stat"><b id="statTotal">0</b><span>アカウント</span></div>
       <div class="stat alert"><b id="stat2fa">0</b><span>2段階認証 要対応</span></div>
       <div class="stat warn"><b id="statStorage">0</b><span>保管先 未確認</span></div>
+      <div class="stat warn"><b id="statStale">0</b><span>確認期限 超過</span></div>
     </div>
     <div class="toolbar">
       <input id="search" type="search" placeholder="サービス名・ID・メールで検索" aria-label="検索">
@@ -170,6 +185,40 @@ dialog::backdrop{background:rgba(15,22,38,.5)}
         <div class="field"><label for="newPass2">パスフレーズ（確認）</label><input id="newPass2" type="password" autocomplete="new-password"></div>
       </div>
       <div class="actions"><button id="applyStorageMode" class="primary" type="button">保存モードを適用</button><button id="lockNow" class="hidden" type="button">今すぐロック</button></div>
+    </div>
+    <div class="settings-card">
+      <h2>表示・動作</h2>
+      <p>変更はすぐに反映され、この端末に保存されます。</p>
+      <div class="setting-row"><div><b>テーマ</b><span>自動は端末の設定に合わせます。</span></div>
+        <select id="setTheme"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select></div>
+      <div class="setting-row"><div><b>表示密度</b><span>コンパクトは一覧の行を詰めて多く表示します。</span></div>
+        <select id="setDensity"><option value="standard">標準</option><option value="compact">コンパクト</option></select></div>
+      <div class="setting-row"><div><b>初期画面</b><span>一覧はダッシュボードを省いて表から表示します。</span></div>
+        <select id="setInitialView"><option value="dashboard">ダッシュボード</option><option value="list">一覧</option></select></div>
+      <div class="setting-row"><div><b>既定の並び順</b><span>開いたときの一覧の並び順です。</span></div>
+        <select id="setDefaultSort">
+          <option value="service:1">サービス名（昇順）</option><option value="service:-1">サービス名（降順）</option>
+          <option value="status:1">状態</option><option value="category:1">カテゴリ</option>
+          <option value="createdAt:-1">作成日（新しい順）</option><option value="lastCheckedAt:1">最終確認日（古い順）</option>
+        </select></div>
+      <div class="setting-row"><div><b>既定の絞り込み</b><span>開いたときに適用する状態フィルターです。</span></div>
+        <select id="setDefaultFilter"><option value="">すべて</option><option value="利用中">利用中のみ</option><option value="作成予定">作成予定のみ</option><option value="attention">要対応のみ</option></select></div>
+      <div class="setting-row"><div><b>一覧の表示列</b><span>サービス名は常に表示されます。スマホでは一部列が自動で省略されます。</span></div><div></div></div>
+      <div class="column-checks" id="columnChecks"></div>
+    </div>
+    <div class="settings-card">
+      <h2>セキュリティ・確認</h2>
+      <div class="setting-row"><div><b>自動ロック</b><span>暗号化モードで、無操作が続いたらロックします。</span></div>
+        <select id="setAutoLock"><option value="0">しない</option><option value="1">1分</option><option value="5">5分</option><option value="15">15分</option><option value="30">30分</option></select></div>
+      <div class="setting-row"><div><b>パスワードの自動再非表示</b><span>表示したパスワードを自動で伏せ字に戻します。</span></div>
+        <select id="setRehide"><option value="0">しない</option><option value="10">10秒</option><option value="30">30秒</option><option value="60">60秒</option></select></div>
+      <div class="setting-row"><div><b>クリップボード自動消去</b><span>パスワードをコピーした後、指定時間で消去します。</span></div>
+        <select id="setClipboardClear"><option value="0">しない</option><option value="10">10秒</option><option value="30">30秒</option><option value="60">60秒</option><option value="120">120秒</option></select></div>
+      <div class="setting-row"><div><b>要対応の判定日数</b><span>最終確認日からこの日数を超えた「利用中」を要対応にします。0で無効。</span></div>
+        <select id="setStaleDays"><option value="0">無効</option><option value="30">30日</option><option value="90">90日</option><option value="180">180日</option><option value="365">365日</option></select></div>
+      <div class="setting-row"><div><b>削除前に確認する</b><span>オフにすると確認なしで削除します。</span></div>
+        <label class="check"><input id="setDeleteConfirm" type="checkbox"></label></div>
+      <div class="actions"><button id="resetSettings" type="button">設定を初期値に戻す</button></div>
     </div>
     <div class="settings-card">
       <h2>バックアップ</h2>
@@ -254,6 +303,22 @@ dialog::backdrop{background:rgba(15,22,38,.5)}
 const MODE_KEY="pwa-account-manager:mode";
 const DATA_KEY="pwa-account-manager:data";
 const VAULT_KEY="pwa-account-manager:vault";
+const SETTINGS_KEY="pwa-account-manager:settings";
+const DEFAULT_SETTINGS={theme:"auto",density:"standard",initialView:"dashboard",defaultSort:"service:1",defaultFilter:"",
+ columns:{username:true,category:true,status:true,twoFactor:true,createdAt:true,lastCheckedAt:true},
+ autoLockMin:5,rehideSec:30,clipboardClearSec:60,staleDays:180,deleteConfirm:true};
+let settings=(()=>{try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");
+ return{...DEFAULT_SETTINGS,...s,columns:{...DEFAULT_SETTINGS.columns,...(s.columns||{})}}}catch{return structuredClone(DEFAULT_SETTINGS)}})();
+function saveSettings(){localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));applySettings()}
+function applySettings(){
+ const dark=settings.theme==="dark"||(settings.theme==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+ document.documentElement.dataset.theme=dark?"dark":"light";
+ document.querySelector('meta[name="theme-color"]').content=dark?"#141c2e":"#1f2a44";
+ document.body.dataset.density=settings.density;
+ document.body.classList.toggle("hide-dashboard",settings.initialView==="list");
+ resetAutoLock();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(settings.theme==="auto")applySettings()});
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 const seed=[
@@ -269,7 +334,7 @@ let cryptoKey=null;
 let vaultSalt=null;
 let detailId=null;
 const revealed=new Set();
-const sortState={key:"service",dir:1};
+const sortState=(()=>{const[k,d]=settings.defaultSort.split(":");return{key:k||"service",dir:Number(d)||1}})();
 const COLUMNS=[
  {key:"service",label:"サービス名",cls:""},
  {key:"username",label:"ID",cls:""},
@@ -322,7 +387,12 @@ async function unlock(pass){
 }
 function needsStorage(a){return a.passwordMode!=="direct"&&(!a.storage||a.storage.trim()==="未確認")}
 function needs2fa(a){return a.twoFactor!=="設定済み"}
-function needsAttention(a){return needs2fa(a)||needsStorage(a)}
+function needsStale(a){
+ if(!settings.staleDays||a.status!=="利用中")return false;
+ if(!a.lastCheckedAt)return true;
+ return (Date.now()-new Date(a.lastCheckedAt+"T00:00:00").getTime())/86400000>settings.staleDays;
+}
+function needsAttention(a){return needs2fa(a)||needsStorage(a)||needsStale(a)}
 function twoBadge(a){
  return a.twoFactor==="設定済み"?'<span class="badge ok">設定済み</span>'
   :a.twoFactor==="未設定"?'<span class="badge ng">未設定</span>'
@@ -349,7 +419,7 @@ function filteredSorted(){
  return list;
 }
 function renderHead(){
- $("tableHead").innerHTML=COLUMNS.map(c=>{
+ $("tableHead").innerHTML=COLUMNS.filter(c=>c.key==="service"||settings.columns[c.key]).map(c=>{
    const active=sortState.key===c.key;
    const arrow=active?(sortState.dir===1?"▲":"▼"):"";
    const aria=active?(sortState.dir===1?"ascending":"descending"):"none";
@@ -366,6 +436,7 @@ function render(){
  $("statTotal").textContent=accounts.length;
  $("stat2fa").textContent=accounts.filter(needs2fa).length;
  $("statStorage").textContent=accounts.filter(needsStorage).length;
+ $("statStale").textContent=accounts.filter(needsStale).length;
  $("storageLabel").textContent=mode()==="encrypted"?"暗号化モード・端末内保存のみ":"平文モード・端末内保存のみ";
  const cats=[...new Set(accounts.map(a=>a.category).filter(Boolean))];
  const current=$("categoryFilter").value;
@@ -376,12 +447,12 @@ function render(){
  $("emptyState").classList.toggle("hidden",list.length>0);
  $("accountRows").innerHTML=list.map(a=>`<tr tabindex="0" data-detail="${a.id}" aria-label="${esc(a.service)}の詳細を開く">
    <td class="service">${esc(a.service)}</td>
-   <td class="id" title="${esc(a.username)}">${esc(a.username)||"—"}</td>
-   <td class="col-category">${esc(a.category)}</td>
-   <td>${statusBadge(a)}</td>
-   <td>${twoBadge(a)}</td>
-   <td class="date col-created">${esc(a.createdAt)||"—"}</td>
-   <td class="date col-checked">${esc(a.lastCheckedAt)||"—"}</td>
+   ${settings.columns.username?`<td class="id" title="${esc(a.username)}">${esc(a.username)||"—"}</td>`:""}
+   ${settings.columns.category?`<td class="col-category">${esc(a.category)}</td>`:""}
+   ${settings.columns.status?`<td>${statusBadge(a)}</td>`:""}
+   ${settings.columns.twoFactor?`<td>${twoBadge(a)}</td>`:""}
+   ${settings.columns.createdAt?`<td class="date col-created">${esc(a.createdAt)||"—"}</td>`:""}
+   ${settings.columns.lastCheckedAt?`<td class="date col-checked">${esc(a.lastCheckedAt)||"—"}</td>`:""}
  </tr>`).join("");
  document.querySelectorAll("[data-detail]").forEach(row=>{
    row.onclick=()=>openDetail(row.dataset.detail);
@@ -416,15 +487,17 @@ function fillDetail(a){
  if(a.email)btns.push(`<button type="button" data-copy="${esc(a.email)}">メールコピー</button>`);
  if(a.passwordMode==="direct"&&a.password){
    btns.push(`<button type="button" data-reveal="${a.id}">${revealed.has(a.id)?"パスワードを隠す":"パスワード表示"}</button>`);
-   btns.push(`<button type="button" data-copy="${esc(a.password)}">パスワードコピー</button>`);
+   btns.push(`<button type="button" data-copy-sensitive="${esc(a.password)}">パスワードコピー</button>`);
  }
  if(a.url)btns.push(`<a href="${esc(a.url)}" target="_blank" rel="noopener"><button type="button">ログイン画面を開く</button></a>`);
  btns.push(`<button type="button" id="markChecked">今日確認済みにする</button>`);
  $("detailActions").innerHTML=btns.join("");
  document.querySelectorAll("#detailActions [data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+ document.querySelectorAll("#detailActions [data-copy-sensitive]").forEach(b=>b.onclick=()=>copyText(b.dataset.copySensitive,true));
  document.querySelectorAll("#detailActions [data-reveal]").forEach(b=>b.onclick=()=>{
    const id=b.dataset.reveal;
-   revealed.has(id)?revealed.delete(id):revealed.add(id);
+   if(revealed.has(id)){revealed.delete(id);clearTimeout(rehideTimers[id])}
+   else{revealed.add(id);scheduleRehide(id,a)}
    fillDetail(a);
  });
  $("markChecked").onclick=async()=>{a.lastCheckedAt=today();await save();toast("最終確認日を更新しました")};
@@ -438,13 +511,22 @@ function openDetail(id){
 $("detailClose").onclick=()=>{detailId=null;$("detailDialog").close()};
 $("detailEdit").onclick=()=>{const id=detailId;$("detailDialog").close();openEdit(id)};
 $("detailDelete").onclick=async()=>{
- if(!confirm("このアカウントを削除しますか？"))return;
+ if(settings.deleteConfirm&&!confirm("このアカウントを削除しますか？"))return;
  accounts=accounts.filter(a=>a.id!==detailId);
  detailId=null;
  await save();$("detailDialog").close();toast("削除しました");
 };
-async function copyText(text){
- try{await navigator.clipboard.writeText(text);toast("コピーしました")}
+const rehideTimers={};
+function scheduleRehide(id,a){
+ clearTimeout(rehideTimers[id]);
+ if(!settings.rehideSec)return;
+ rehideTimers[id]=setTimeout(()=>{revealed.delete(id);if(detailId===id&&$("detailDialog").open)fillDetail(a)},settings.rehideSec*1000);
+}
+let clipboardTimer=null;
+async function copyText(text,sensitive=false){
+ try{await navigator.clipboard.writeText(text);toast("コピーしました");
+   if(sensitive&&settings.clipboardClearSec){clearTimeout(clipboardTimer);
+     clipboardTimer=setTimeout(()=>navigator.clipboard.writeText("").catch(()=>{}),settings.clipboardClearSec*1000)}}
  catch{toast("コピーできませんでした")}
 }
 function setPasswordModeUI(){
@@ -498,7 +580,7 @@ $("editForm").addEventListener("submit",async e=>{
 });
 $("deleteBtn").onclick=async()=>{
  const id=$("fId").value;
- if(!confirm("このアカウントを削除しますか？"))return;
+ if(settings.deleteConfirm&&!confirm("このアカウントを削除しますか？"))return;
  accounts=accounts.filter(a=>a.id!==id);
  await save();$("editDialog").close();toast("削除しました");
 };
@@ -508,11 +590,37 @@ function showView(settings){
  $("settingsView").classList.toggle("hidden",!settings);
  $("navList").classList.toggle("active",!settings);
  $("navSettings").classList.toggle("active",settings);
- if(settings)syncSettings();
+ if(settings){syncSettings();syncCustomizeSettings()}
  window.scrollTo({top:0});
 }
 $("navList").onclick=()=>showView(false);
 $("navSettings").onclick=()=>showView(true);
+function syncCustomizeSettings(){
+ $("setTheme").value=settings.theme;$("setDensity").value=settings.density;
+ $("setInitialView").value=settings.initialView;$("setDefaultSort").value=settings.defaultSort;
+ $("setDefaultFilter").value=settings.defaultFilter;$("setAutoLock").value=String(settings.autoLockMin);
+ $("setRehide").value=String(settings.rehideSec);$("setClipboardClear").value=String(settings.clipboardClearSec);
+ $("setStaleDays").value=String(settings.staleDays);$("setDeleteConfirm").checked=settings.deleteConfirm;
+ $("columnChecks").innerHTML=COLUMNS.filter(c=>c.key!=="service").map(c=>
+   `<label class="check"><input type="checkbox" data-column="${c.key}" ${settings.columns[c.key]?"checked":""}><span>${c.label}</span></label>`).join("");
+ document.querySelectorAll("[data-column]").forEach(cb=>cb.onchange=()=>{
+   settings.columns[cb.dataset.column]=cb.checked;saveSettings();render();toast("設定を保存しました")});
+}
+[["setTheme","theme"],["setDensity","density"],["setInitialView","initialView"],
+ ["setDefaultSort","defaultSort"],["setDefaultFilter","defaultFilter"]].forEach(([id,key])=>{
+ $(id).addEventListener("change",e=>{settings[key]=e.target.value;saveSettings();toast("設定を保存しました")})});
+[["setAutoLock","autoLockMin"],["setRehide","rehideSec"],["setClipboardClear","clipboardClearSec"],
+ ["setStaleDays","staleDays"]].forEach(([id,key])=>{
+ $(id).addEventListener("change",e=>{settings[key]=Number(e.target.value);saveSettings();render();toast("設定を保存しました")})});
+$("setDeleteConfirm").addEventListener("change",e=>{settings.deleteConfirm=e.target.checked;saveSettings();toast("設定を保存しました")});
+$("resetSettings").onclick=()=>{settings=structuredClone(DEFAULT_SETTINGS);saveSettings();syncCustomizeSettings();render();toast("設定を初期値に戻しました")};
+let autoLockTimer=null;
+function resetAutoLock(){
+ clearTimeout(autoLockTimer);
+ if(mode()!=="encrypted"||!settings.autoLockMin||$("app").classList.contains("hidden"))return;
+ autoLockTimer=setTimeout(()=>location.reload(),settings.autoLockMin*60000);
+}
+["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,resetAutoLock,{passive:true}));
 function syncSettings(){
  document.querySelector(`input[name="storageMode"][value="${mode()}"]`).checked=true;
  $("passphraseFields").classList.add("hidden");
@@ -570,9 +678,12 @@ $("unlockForm").addEventListener("submit",async e=>{
    $("unlockPass").value="";
    $("lockScreen").classList.add("hidden");
    $("app").classList.remove("hidden");
-   render();
+   render();resetAutoLock();
  }catch{$("unlockError").textContent="パスフレーズが違うか、データが壊れています。"}
 });
+applySettings();
+if(settings.defaultFilter==="attention")$("attentionFilter").checked=true;
+else if(settings.defaultFilter)$("statusFilter").value=settings.defaultFilter;
 if(mode()==="encrypted"&&localStorage.getItem(VAULT_KEY)){
  $("app").classList.add("hidden");
  $("lockScreen").classList.remove("hidden");
