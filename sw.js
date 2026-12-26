@@ -1,4 +1,4 @@
-const CACHE = "pwa-account-manager-v4";
+const CACHE = "pwa-account-manager-v5";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

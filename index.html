@@ -61,6 +61,8 @@ tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--bg)}
 tbody tr:focus-visible{outline:2px solid var(--navy-2);outline-offset:-2px}
 td.service{font-weight:700;white-space:normal;word-break:break-word}
+td.mail{font-weight:700;white-space:normal;word-break:break-all}
+.linked-btn{border:0;background:transparent;color:var(--navy-2);font-weight:700;padding:2px 4px;text-decoration:underline}
 td.id{color:var(--sub);max-width:180px;overflow:hidden;text-overflow:ellipsis}
 td.date{color:var(--sub);font-size:13px}
 .badge{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:2px 7px;background:var(--line-soft);color:var(--slate)}
@@ -76,7 +78,7 @@ button.primary{background:var(--navy);border-color:var(--navy);color:#fff}
 button.primary:hover{background:var(--navy-2)}
 button.danger{background:var(--danger-bg);border-color:transparent;color:var(--danger)}
 button:active{transform:scale(.98)}
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 1fr auto 1fr;align-items:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .bottom-nav button{border:0;background:transparent;color:var(--sub);padding:10px 8px}
 .bottom-nav button.active{color:var(--navy-2);font-weight:700}
 .bottom-nav .add-btn{background:var(--navy);color:#fff;border-radius:6px;padding:10px 18px;font-weight:700}
@@ -184,6 +186,26 @@ body.hide-dashboard .dashboard{display:none}
     </div>
   </section>
 
+  <section id="emailView" class="hidden">
+    <div class="dashboard" aria-label="メールアドレス ダッシュボード">
+      <div class="stat"><b id="mailStatTotal">0</b><span>メールアドレス</span></div>
+      <div class="stat alert"><b id="mailStat2fa">0</b><span>2段階認証 要対応</span></div>
+      <div class="stat warn"><b id="mailStatStorage">0</b><span>保管先 未確認</span></div>
+      <div class="stat"><b id="mailStatLinked">0</b><span>紐づくアカウント</span></div>
+    </div>
+    <div class="toolbar">
+      <input id="mailSearch" type="search" placeholder="メールアドレス・ラベル・プロバイダで検索" aria-label="メールアドレス検索">
+    </div>
+    <p class="result-count" id="mailResultCount"></p>
+    <div class="table-wrap">
+      <table aria-label="メールアドレス一覧">
+        <thead><tr id="mailTableHead"></tr></thead>
+        <tbody id="mailRows"></tbody>
+      </table>
+      <div id="mailEmptyState" class="empty hidden">メールアドレスがまだありません。<br>下の「＋ 追加」から登録できます。アカウントに登録メールを入れると自動でも表示されます。</div>
+    </div>
+  </section>
+
   <section id="settingsView" class="hidden">
     <div class="settings-card">
       <h2>保存モード</h2>
@@ -244,7 +266,8 @@ body.hide-dashboard .dashboard{display:none}
   </section>
 </main>
 <nav class="bottom-nav" aria-label="メニュー">
-  <button id="navList" class="active" type="button">一覧</button>
+  <button id="navList" class="active" type="button">アカウント</button>
+  <button id="navMail" type="button">メール</button>
   <button id="addBtn" class="add-btn" type="button">＋ 追加</button>
   <button id="navSettings" type="button">設定</button>
 </nav>
@@ -308,6 +331,61 @@ body.hide-dashboard .dashboard{display:none}
     </div>
   </form>
 </dialog>
+<dialog id="mailDetailDialog">
+  <div class="sheet">
+    <h2 id="mailDetailTitle"></h2>
+    <p class="sub" id="mailDetailSub"></p>
+    <dl class="detail-rows" id="mailDetailRows"></dl>
+    <div class="actions" id="mailDetailActions"></div>
+    <div class="actions" style="justify-content:space-between;border-top:1px solid var(--line-soft);padding-top:14px">
+      <button id="mailDetailDelete" class="danger" type="button">削除</button>
+      <span style="flex:1"></span>
+      <button id="mailDetailClose" type="button">閉じる</button>
+      <button id="mailDetailEdit" class="primary" type="button">編集</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="mailEditDialog">
+  <form id="mailEditForm" class="sheet" method="dialog">
+    <h2 id="mailDialogTitle">メールアドレスを追加</h2>
+    <p class="sub">必須はメールアドレスのみです。</p>
+    <input id="mId" type="hidden">
+    <div class="field"><label for="mEmail">メールアドレス *</label><input id="mEmail" type="email" required autocomplete="email" placeholder="例：example@gmail.com"></div>
+    <div class="grid2">
+      <div class="field"><label for="mLabel">用途・ラベル</label><input id="mLabel" placeholder="例：副業メイン"></div>
+      <div class="field"><label for="mProvider">プロバイダ</label><input id="mProvider" placeholder="例：Gmail（空欄なら自動判定）"></div>
+    </div>
+    <div class="field"><label>パスワードの扱い</label>
+      <div class="radio-cards">
+        <label class="radio-card"><input type="radio" name="mailPasswordMode" value="storage" checked><span><b>保管先のみ記録</b><span>パスワード本体はパスワードマネージャー等に置き、ここには保管先だけ書きます。</span></span></label>
+        <label class="radio-card"><input type="radio" name="mailPasswordMode" value="direct"><span><b>直接保存</b><span>このアプリ内にパスワードを保存し、伏せ字＋タップ表示で確認できます。</span></span></label>
+      </div>
+    </div>
+    <div id="mailStorageField" class="field"><label for="mStorage">パスワード保管先</label><input id="mStorage" placeholder="例：iCloudキーチェーン／1Password／未確認"></div>
+    <div id="mailDirectFields" class="hidden">
+      <div class="notice danger-note">直接保存すると、パスワードがこの端末内に残ります。平文モードでは端末やブラウザを使える人が読み取れる可能性があります。暗号化モードでも、開いた状態では表示できます。リスクを理解したうえで使ってください。</div>
+      <div class="field"><label for="mPassword">パスワード</label><input id="mPassword" type="password" autocomplete="new-password"></div>
+      <label class="check"><input id="mConsent" type="checkbox"><span>上記のリスクを理解し、このメールアドレスのパスワードを直接保存します。</span></label>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="field"><label for="m2fa">2段階認証</label><select id="m2fa"><option>未確認</option><option>設定済み</option><option>未設定</option></select></div>
+      <div class="field"><label for="m2faMethod">2段階認証の方法</label><input id="m2faMethod" placeholder="例：認証アプリ"></div>
+    </div>
+    <div class="field"><label for="mRecovery">復旧用メール・電話のメモ</label><input id="mRecovery" placeholder="例：復旧用メール設定済み／電話番号登録済み"></div>
+    <div class="grid2">
+      <div class="field"><label for="mCreatedAt">作成日</label><input id="mCreatedAt" type="date"></div>
+      <div class="field"><label for="mLastCheckedAt">最終確認日</label><input id="mLastCheckedAt" type="date"></div>
+    </div>
+    <div class="field"><label for="mMemo">メモ</label><textarea id="mMemo" rows="3"></textarea></div>
+    <div class="actions" style="justify-content:space-between">
+      <button id="mailDeleteBtn" class="danger hidden" type="button">削除</button>
+      <span style="flex:1"></span>
+      <button id="mailCancelBtn" type="button">キャンセル</button>
+      <button class="primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -342,6 +420,10 @@ const seed=[
  {id:crypto.randomUUID(),service:"Instagram",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.instagram.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"}
 ];
 let accounts=[];
+let mailRecords=[]; // 手動登録したメールアドレス管理レコード
+let currentView="list";
+let mailDetailKey=null;
+const mailSortState={key:"email",dir:1};
 let cryptoKey=null;
 let vaultSalt=null;
 let detailId=null;
@@ -370,11 +452,11 @@ async function save(){
  if(mode()==="encrypted"){
    if(!cryptoKey||!vaultSalt)throw new Error("ロックされています");
    const iv=crypto.getRandomValues(new Uint8Array(12));
-   const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,new TextEncoder().encode(JSON.stringify(accounts)));
+   const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,new TextEncoder().encode(JSON.stringify({accounts,emails:mailRecords})));
    localStorage.setItem(VAULT_KEY,JSON.stringify({salt:b64(vaultSalt),iv:b64(iv),data:b64(new Uint8Array(cipher))}));
    localStorage.removeItem(DATA_KEY);
  }else{
-   localStorage.setItem(DATA_KEY,JSON.stringify(accounts));
+   localStorage.setItem(DATA_KEY,JSON.stringify({accounts,emails:mailRecords}));
  }
  render();
 }
@@ -385,10 +467,21 @@ function normalize(a){
   twoFactor:a.twoFactor||"未確認",twoFactorMethod:a.twoFactorMethod||"",
   createdAt:a.createdAt||"",lastCheckedAt:a.lastCheckedAt||"",memo:a.memo||""};
 }
+function normalizeMail(m){
+ return{id:m.id||crypto.randomUUID(),email:String(m.email||"").trim(),label:m.label||"",provider:m.provider||"",
+  passwordMode:m.passwordMode==="direct"?"direct":"storage",storage:m.storage||"未確認",password:m.password||"",
+  twoFactor:m.twoFactor||"未確認",twoFactorMethod:m.twoFactorMethod||"",recovery:m.recovery||"",
+  createdAt:m.createdAt||"",lastCheckedAt:m.lastCheckedAt||"",memo:m.memo||""};
+}
+function applyPayload(data){
+ // 旧形式（アカウント配列のみ／{accounts}）と新形式（{accounts,emails}）の両対応
+ if(Array.isArray(data)){accounts=data.map(normalize);mailRecords=[]}
+ else{accounts=(data.accounts||[]).map(normalize);mailRecords=(data.emails||[]).map(normalizeMail)}
+}
 function loadPlain(){
  const raw=localStorage.getItem(DATA_KEY);
- accounts=raw?JSON.parse(raw).map(normalize):structuredClone(seed);
- if(!raw)localStorage.setItem(DATA_KEY,JSON.stringify(accounts));
+ if(raw)applyPayload(JSON.parse(raw));
+ else{accounts=structuredClone(seed);mailRecords=[];localStorage.setItem(DATA_KEY,JSON.stringify({accounts,emails:mailRecords}))}
 }
 async function unlock(pass){
  const vault=JSON.parse(localStorage.getItem(VAULT_KEY)||"null");
@@ -396,7 +489,7 @@ async function unlock(pass){
  vaultSalt=unb64(vault.salt);
  cryptoKey=await deriveKey(pass,vaultSalt);
  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(vault.iv)},cryptoKey,unb64(vault.data));
- accounts=JSON.parse(new TextDecoder().decode(plain)).map(normalize);
+ applyPayload(JSON.parse(new TextDecoder().decode(plain)));
 }
 function needsStorage(a){return a.passwordMode!=="direct"&&(!a.storage||a.storage.trim()==="未確認")}
 function needs2fa(a){return a.twoFactor!=="設定済み"}
@@ -501,11 +594,225 @@ function render(){
    row.onclick=()=>openDetail(row.dataset.detail);
    row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDetail(row.dataset.detail)}};
  });
+ renderMailList();
  if(detailId&&$("detailDialog").open){
    const a=accounts.find(x=>x.id===detailId);
    if(a)fillDetail(a);else $("detailDialog").close();
  }
 }
+
+// ---- メールアドレス管理シート ----
+const PROVIDERS={"gmail.com":"Gmail","googlemail.com":"Gmail","yahoo.co.jp":"Yahoo!メール","yahoo.com":"Yahoo!メール",
+ "icloud.com":"iCloudメール","me.com":"iCloudメール","outlook.com":"Outlook","hotmail.com":"Outlook","live.com":"Outlook",
+ "docomo.ne.jp":"ドコモメール","ezweb.ne.jp":"auメール","softbank.ne.jp":"ソフトバンクメール","rakuten.jp":"楽天メール"};
+function providerOf(m){
+ if(m.provider)return m.provider;
+ const domain=String(m.email||"").split("@")[1]||"";
+ return PROVIDERS[domain.toLowerCase()]||domain||"—";
+}
+function mailKeyOf(email){return String(email||"").trim().toLowerCase()}
+function linkedAccounts(key){return accounts.filter(a=>mailKeyOf(a.email)===key)}
+// 手動レコード＋アカウントから自動集計したメールを統合して返す
+function allMails(){
+ const map=new Map();
+ for(const m of mailRecords){
+   const key=mailKeyOf(m.email);
+   if(key)map.set(key,{...m,key,manual:true,linked:0});
+ }
+ for(const a of accounts){
+   const key=mailKeyOf(a.email);
+   if(!key)continue;
+   if(!map.has(key))map.set(key,{id:"",email:String(a.email).trim(),label:"",provider:"",
+     passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",
+     recovery:"",createdAt:"",lastCheckedAt:"",memo:"",key,manual:false,linked:0});
+   map.get(key).linked++;
+ }
+ return[...map.values()];
+}
+const MAIL_COLUMNS=[
+ {key:"email",label:"メールアドレス",cls:""},
+ {key:"label",label:"用途・ラベル",cls:"col-category"},
+ {key:"provider",label:"プロバイダ",cls:"col-category"},
+ {key:"linked",label:"紐づくアカウント",cls:""},
+ {key:"twoFactor",label:"2段階認証",cls:""},
+ {key:"lastCheckedAt",label:"最終確認日",cls:"col-checked"}
+];
+function renderMailList(){
+ const mails=allMails();
+ $("mailStatTotal").textContent=mails.length;
+ $("mailStat2fa").textContent=mails.filter(m=>m.twoFactor!=="設定済み").length;
+ $("mailStatStorage").textContent=mails.filter(m=>needsStorage(m)).length;
+ $("mailStatLinked").textContent=mails.reduce((s,m)=>s+m.linked,0);
+ $("mailTableHead").innerHTML=MAIL_COLUMNS.map(c=>{
+   const active=mailSortState.key===c.key;
+   const arrow=active?(mailSortState.dir===1?"▲":"▼"):"";
+   const aria=active?(mailSortState.dir===1?"ascending":"descending"):"none";
+   return `<th class="${c.cls}" aria-sort="${aria}"><button type="button" data-mail-sort="${c.key}" aria-label="${c.label}で並び替え">${c.label}<span class="arrow">${arrow}</span></button></th>`;
+ }).join("");
+ document.querySelectorAll("[data-mail-sort]").forEach(b=>b.onclick=()=>{
+   const key=b.dataset.mailSort;
+   if(mailSortState.key===key)mailSortState.dir*=-1;
+   else{mailSortState.key=key;mailSortState.dir=1}
+   renderMailList();
+ });
+ const q=$("mailSearch").value.trim().toLowerCase();
+ const list=mails.filter(m=>!q||[m.email,m.label,providerOf(m),m.memo].join(" ").toLowerCase().includes(q));
+ const k=mailSortState.key,dir=mailSortState.dir;
+ list.sort((x,y)=>{
+   if(k==="linked")return (x.linked-y.linked)*dir;
+   const vx=k==="provider"?providerOf(x):String(x[k]||"");
+   const vy=k==="provider"?providerOf(y):String(y[k]||"");
+   if(!vx&&vy)return 1;
+   if(vx&&!vy)return -1;
+   return vx.localeCompare(vy,"ja")*dir;
+ });
+ $("mailResultCount").textContent=`${list.length} 件表示（全 ${mails.length} 件）`;
+ $("mailEmptyState").classList.toggle("hidden",list.length>0);
+ $("mailRows").innerHTML=list.map(m=>`<tr tabindex="0" data-mail-detail="${esc(m.key)}" aria-label="${esc(m.email)}の詳細を開く">
+   <td class="mail">${esc(m.email)}${m.manual?"":' <span class="badge unknown">自動</span>'}</td>
+   <td class="col-category">${esc(m.label)||"—"}</td>
+   <td class="col-category">${esc(providerOf(m))}</td>
+   <td><button type="button" class="linked-btn" data-mail-linked="${esc(m.key)}" aria-label="${esc(m.email)}のアカウント一覧を開く">${m.linked} 件</button></td>
+   <td>${twoBadge(m)}</td>
+   <td class="date col-checked">${esc(m.lastCheckedAt)||"—"}</td>
+ </tr>`).join("");
+ document.querySelectorAll("[data-mail-detail]").forEach(row=>{
+   row.onclick=()=>openMailDetail(row.dataset.mailDetail);
+   row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openMailDetail(row.dataset.mailDetail)}};
+ });
+ document.querySelectorAll("[data-mail-linked]").forEach(b=>b.onclick=e=>{
+   e.stopPropagation();
+   activeEmailTab=b.dataset.mailLinked;
+   showView("list");render();
+ });
+ if(mailDetailKey&&$("mailDetailDialog").open){
+   const m=allMails().find(x=>x.key===mailDetailKey);
+   if(m)fillMailDetail(m);else $("mailDetailDialog").close();
+ }
+}
+function fillMailDetail(m){
+ mailDetailKey=m.key;
+ $("mailDetailTitle").textContent=m.email;
+ $("mailDetailSub").textContent=[m.label,providerOf(m),m.manual?"手動登録":"アカウントから自動集計"].filter(Boolean).join("・");
+ const revealId="mail:"+m.key;
+ const passValue=m.passwordMode==="direct"
+   ?(revealed.has(revealId)?esc(m.password||"（未入力）"):"●●●●●●●●")
+   :esc(m.storage||"未確認");
+ const linked=linkedAccounts(m.key);
+ $("mailDetailRows").innerHTML=
+   detailRow("用途・ラベル",esc(m.label))+
+   detailRow("プロバイダ",esc(providerOf(m)))+
+   detailRow(m.passwordMode==="direct"?"パスワード（直接保存）":"パスワード保管先",passValue)+
+   detailRow("2段階認証",twoBadge(m)+(m.twoFactorMethod?`　${esc(m.twoFactorMethod)}`:""))+
+   detailRow("復旧用メール・電話",esc(m.recovery))+
+   detailRow("紐づくアカウント",linked.length?linked.map(a=>esc(a.service)).join("、"):"なし")+
+   detailRow("作成日",esc(m.createdAt))+
+   detailRow("最終確認日",esc(m.lastCheckedAt))+
+   detailRow("メモ",esc(m.memo));
+ const btns=[`<button type="button" data-copy="${esc(m.email)}">メールコピー</button>`];
+ if(m.passwordMode==="direct"&&m.password){
+   btns.push(`<button type="button" data-mail-reveal>${revealed.has(revealId)?"パスワードを隠す":"パスワード表示"}</button>`);
+   btns.push(`<button type="button" data-copy-sensitive="${esc(m.password)}">パスワードコピー</button>`);
+ }
+ btns.push(`<button type="button" id="mailShowLinked">アカウント一覧で見る（${linked.length}件）</button>`);
+ btns.push(`<button type="button" id="mailMarkChecked">今日確認済みにする</button>`);
+ $("mailDetailActions").innerHTML=btns.join("");
+ document.querySelectorAll("#mailDetailActions [data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+ document.querySelectorAll("#mailDetailActions [data-copy-sensitive]").forEach(b=>b.onclick=()=>copyText(b.dataset.copySensitive,true));
+ const revealBtn=document.querySelector("#mailDetailActions [data-mail-reveal]");
+ if(revealBtn)revealBtn.onclick=()=>{
+   if(revealed.has(revealId)){revealed.delete(revealId);clearTimeout(rehideTimers[revealId])}
+   else{revealed.add(revealId);scheduleRehide(revealId,()=>{const cur=allMails().find(x=>x.key===mailDetailKey);if(cur&&$("mailDetailDialog").open)fillMailDetail(cur)})}
+   fillMailDetail(m);
+ };
+ $("mailShowLinked").onclick=()=>{activeEmailTab=m.key;$("mailDetailDialog").close();showView("list");render()};
+ $("mailMarkChecked").onclick=async()=>{
+   upsertMailRecord({...m,lastCheckedAt:today()});
+   await save();toast("最終確認日を更新しました");
+ };
+ $("mailDetailDelete").disabled=!m.manual;
+ $("mailDetailDelete").title=m.manual?"":"自動集計のメールは、アカウント側の登録メールを変えると消えます";
+}
+function openMailDetail(key){
+ const m=allMails().find(x=>x.key===key);
+ if(!m)return;
+ fillMailDetail(m);
+ if(!$("mailDetailDialog").open)$("mailDetailDialog").showModal();
+}
+function upsertMailRecord(data){
+ const rec=normalizeMail(data);
+ const i=mailRecords.findIndex(m=>mailKeyOf(m.email)===mailKeyOf(rec.email));
+ if(i>=0){rec.id=mailRecords[i].id;mailRecords[i]=rec}
+ else mailRecords.unshift(rec);
+ return rec;
+}
+$("mailDetailClose").onclick=()=>{mailDetailKey=null;$("mailDetailDialog").close()};
+$("mailDetailEdit").onclick=()=>{
+ const m=allMails().find(x=>x.key===mailDetailKey);
+ $("mailDetailDialog").close();
+ if(m)openMailEdit(m);
+};
+$("mailDetailDelete").onclick=async()=>{
+ const m=allMails().find(x=>x.key===mailDetailKey);
+ if(!m||!m.manual)return;
+ if(settings.deleteConfirm&&!confirm("このメールアドレスの管理情報を削除しますか？（紐づくアカウントは消えません）"))return;
+ mailRecords=mailRecords.filter(x=>mailKeyOf(x.email)!==m.key);
+ mailDetailKey=null;
+ await save();$("mailDetailDialog").close();toast("削除しました");
+};
+function setMailPasswordModeUI(){
+ const direct=document.querySelector('input[name="mailPasswordMode"]:checked').value==="direct";
+ $("mailDirectFields").classList.toggle("hidden",!direct);
+ $("mailStorageField").classList.toggle("hidden",direct);
+}
+document.querySelectorAll('input[name="mailPasswordMode"]').forEach(r=>r.onchange=setMailPasswordModeUI);
+function openMailEdit(m){
+ $("mailDialogTitle").textContent=m?"メールアドレスを編集":"メールアドレスを追加";
+ $("mId").value=m?m.id:"";
+ $("mEmail").value=m?m.email:"";
+ $("mLabel").value=m?m.label:"";
+ $("mProvider").value=m?m.provider:"";
+ document.querySelector(`input[name="mailPasswordMode"][value="${m?m.passwordMode:"storage"}"]`).checked=true;
+ $("mStorage").value=m?m.storage:"未確認";
+ $("mPassword").value=m?m.password:"";
+ $("mConsent").checked=!!(m&&m.passwordMode==="direct");
+ $("m2fa").value=m?m.twoFactor:"未確認";
+ $("m2faMethod").value=m?m.twoFactorMethod:"";
+ $("mRecovery").value=m?m.recovery:"";
+ $("mCreatedAt").value=m&&m.createdAt?m.createdAt:today();
+ $("mLastCheckedAt").value=m&&m.lastCheckedAt?m.lastCheckedAt:today();
+ $("mMemo").value=m?m.memo:"";
+ $("mailDeleteBtn").classList.toggle("hidden",!(m&&m.manual));
+ setMailPasswordModeUI();
+ $("mailEditDialog").showModal();
+}
+$("mailCancelBtn").onclick=()=>$("mailEditDialog").close();
+$("mailEditForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const passwordMode=document.querySelector('input[name="mailPasswordMode"]:checked').value;
+ if(passwordMode==="direct"&&!$("mConsent").checked){alert("直接保存するには、警告への同意チェックが必要です。");return}
+ const email=$("mEmail").value.trim();
+ const editingKey=mailDetailKey;
+ const dup=mailRecords.some(m=>mailKeyOf(m.email)===mailKeyOf(email)&&mailKeyOf(m.email)!==editingKey&&m.id!==$("mId").value);
+ if(dup){alert("そのメールアドレスは既に登録されています。");return}
+ upsertMailRecord({
+   id:$("mId").value||crypto.randomUUID(),email,label:$("mLabel").value.trim(),provider:$("mProvider").value.trim(),
+   passwordMode,storage:passwordMode==="storage"?$("mStorage").value.trim():"",password:passwordMode==="direct"?$("mPassword").value:"",
+   twoFactor:$("m2fa").value,twoFactorMethod:$("m2faMethod").value.trim(),recovery:$("mRecovery").value.trim(),
+   createdAt:$("mCreatedAt").value,lastCheckedAt:$("mLastCheckedAt").value,memo:$("mMemo").value.trim()
+ });
+ mailDetailKey=mailKeyOf(email);
+ await save();
+ $("mailEditDialog").close();toast("保存しました");
+});
+$("mailDeleteBtn").onclick=async()=>{
+ const email=$("mEmail").value.trim();
+ if(settings.deleteConfirm&&!confirm("このメールアドレスの管理情報を削除しますか？（紐づくアカウントは消えません）"))return;
+ mailRecords=mailRecords.filter(m=>mailKeyOf(m.email)!==mailKeyOf(email));
+ await save();$("mailEditDialog").close();toast("削除しました");
+};
+$("mailSearch").addEventListener("input",renderMailList);
+
 function detailRow(label,value){
  return value?`<div class="row"><dt>${label}</dt><dd>${value}</dd></div>`:"";
 }
@@ -560,10 +867,11 @@ $("detailDelete").onclick=async()=>{
  await save();$("detailDialog").close();toast("削除しました");
 };
 const rehideTimers={};
-function scheduleRehide(id,a){
+function scheduleRehide(id,onRehide){
  clearTimeout(rehideTimers[id]);
  if(!settings.rehideSec)return;
- rehideTimers[id]=setTimeout(()=>{revealed.delete(id);if(detailId===id&&$("detailDialog").open)fillDetail(a)},settings.rehideSec*1000);
+ rehideTimers[id]=setTimeout(()=>{revealed.delete(id);if(typeof onRehide==="function")onRehide();
+   else if(detailId===id&&$("detailDialog").open)fillDetail(onRehide)},settings.rehideSec*1000);
 }
 let clipboardTimer=null;
 async function copyText(text,sensitive=false){
@@ -602,7 +910,7 @@ function openEdit(id){
  setPasswordModeUI();
  $("editDialog").showModal();
 }
-$("addBtn").onclick=()=>openEdit("");
+$("addBtn").onclick=()=>{if(currentView==="mail")openMailEdit(null);else openEdit("")};
 $("cancelBtn").onclick=()=>$("editDialog").close();
 $("editForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -628,16 +936,24 @@ $("deleteBtn").onclick=async()=>{
  await save();$("editDialog").close();toast("削除しました");
 };
 ["search","categoryFilter","statusFilter","attentionFilter"].forEach(id=>$(id).addEventListener("input",render));
-function showView(settings){
- $("listView").classList.toggle("hidden",settings);
- $("settingsView").classList.toggle("hidden",!settings);
- $("navList").classList.toggle("active",!settings);
- $("navSettings").classList.toggle("active",settings);
- if(settings){syncSettings();syncCustomizeSettings()}
+function showView(view){
+ // 旧呼び出し互換: true=設定 / false=アカウント
+ if(view===true)view="settings";
+ if(view===false)view="list";
+ currentView=view;
+ $("listView").classList.toggle("hidden",view!=="list");
+ $("emailView").classList.toggle("hidden",view!=="mail");
+ $("settingsView").classList.toggle("hidden",view!=="settings");
+ $("navList").classList.toggle("active",view==="list");
+ $("navMail").classList.toggle("active",view==="mail");
+ $("navSettings").classList.toggle("active",view==="settings");
+ if(view==="settings"){syncSettings();syncCustomizeSettings()}
+ if(view==="mail")renderMailList();
  window.scrollTo({top:0});
 }
-$("navList").onclick=()=>showView(false);
-$("navSettings").onclick=()=>showView(true);
+$("navList").onclick=()=>showView("list");
+$("navMail").onclick=()=>showView("mail");
+$("navSettings").onclick=()=>showView("settings");
 function syncCustomizeSettings(){
  $("setTheme").value=settings.theme;$("setDensity").value=settings.density;
  $("setInitialView").value=settings.initialView;$("setDefaultSort").value=settings.defaultSort;
@@ -698,7 +1014,7 @@ $("applyStorageMode").onclick=async()=>{
 };
 $("lockNow").onclick=()=>location.reload();
 $("exportBtn").onclick=()=>{
- const blob=new Blob([JSON.stringify({accounts},null,2)],{type:"application/json"});
+ const blob=new Blob([JSON.stringify({accounts,emails:mailRecords},null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="account-manager-backup.json";a.click();URL.revokeObjectURL(a.href);
 };
 $("importBtn").onclick=()=>$("importFile").click();
@@ -709,7 +1025,7 @@ $("importFile").onchange=async e=>{
    const list=Array.isArray(data)?data:data.accounts;
    if(!Array.isArray(list))throw new Error("形式が違います");
    if(!confirm("現在のデータを読み込んだ内容で置き換えますか？"))return;
-   accounts=list.map(normalize);
+   applyPayload(data);
    await save();toast("読み込みました");
  }catch(err){alert("読み込みに失敗しました: "+err.message)}
  e.target.value="";
