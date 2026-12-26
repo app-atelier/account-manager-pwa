@@ -51,7 +51,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 
 .toggle input{width:18px;height:18px;accent-color:var(--navy-2)}
 .result-count{font-size:12px;color:var(--sub);margin:0 2px 6px}
 .table-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:640px}
+table{width:100%;border-collapse:collapse;min-width:760px}
 thead th{background:var(--navy);color:#fff;text-align:left;font-size:12px;font-weight:600;letter-spacing:.04em;padding:0;white-space:nowrap}
 thead th button{all:unset;display:flex;align-items:center;gap:4px;width:100%;padding:10px 12px;cursor:pointer;color:#fff;font:inherit}
 thead th button:hover{background:var(--navy-2)}
@@ -130,7 +130,7 @@ body.hide-dashboard .dashboard{display:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
 @media(max-width:640px){
   table{min-width:0}
-  .col-category,.col-created,.col-checked{display:none}
+  .col-category,.col-created,.col-checked,.col-username,.col-email{display:none}
   td.id{max-width:110px}
   tbody td{padding:10px 9px}
   thead th button{padding:10px 9px}
@@ -169,7 +169,7 @@ body.hide-dashboard .dashboard{display:none}
     <p class="mail-summary" id="mailSummary" aria-label="メールアドレス別件数"></p>
     <div class="email-tabs" id="emailTabs" role="tablist" aria-label="メールアドレス別シート"></div>
     <div class="toolbar">
-      <input id="search" type="search" placeholder="サービス名・ID・メールで検索" aria-label="検索">
+      <input id="search" type="search" placeholder="サービス名・ユーザー名・ログインID・登録メールで検索" aria-label="検索">
       <div class="filters">
         <select id="categoryFilter" aria-label="カテゴリ"><option value="">すべてのカテゴリ</option></select>
         <select id="statusFilter" aria-label="状態"><option value="">すべての状態</option><option>利用中</option><option>作成予定</option><option>停止中</option></select>
@@ -202,7 +202,7 @@ body.hide-dashboard .dashboard{display:none}
         <thead><tr id="mailTableHead"></tr></thead>
         <tbody id="mailRows"></tbody>
       </table>
-      <div id="mailEmptyState" class="empty hidden">メールアドレスがまだありません。<br>下の「＋ 追加」から登録できます。アカウントに登録メールを入れると自動でも表示されます。</div>
+      <div id="mailEmptyState" class="empty hidden">メールアドレスがまだありません。<br>下の「＋ 追加」から登録できます。アカウントに登録メール（未入力ならメール形式のログインID）を入れると自動でも表示されます。</div>
     </div>
   </section>
 
@@ -232,6 +232,7 @@ body.hide-dashboard .dashboard{display:none}
       <div class="setting-row"><div><b>既定の並び順</b><span>開いたときの一覧の並び順です。</span></div>
         <select id="setDefaultSort">
           <option value="service:1">サービス名（昇順）</option><option value="service:-1">サービス名（降順）</option>
+          <option value="username:1">ユーザー名</option><option value="loginId:1">ログインID</option><option value="email:1">登録メールアドレス</option>
           <option value="status:1">状態</option><option value="category:1">カテゴリ</option>
           <option value="createdAt:-1">作成日（新しい順）</option><option value="lastCheckedAt:1">最終確認日（古い順）</option>
         </select></div>
@@ -299,8 +300,9 @@ body.hide-dashboard .dashboard{display:none}
       <div class="field"><label for="fStatus">状態</label><select id="fStatus"><option>利用中</option><option>作成予定</option><option>停止中</option></select></div>
     </div>
     <div class="field"><label for="fPurpose">用途</label><input id="fPurpose" placeholder="例：診断サイトの集客"></div>
-    <div class="field"><label for="fUsername">ID・ユーザー名</label><input id="fUsername" autocomplete="username"></div>
-    <div class="field"><label for="fEmail">登録メール</label><input id="fEmail" type="email" autocomplete="email"></div>
+    <div class="field"><label for="fUsername">ユーザー名（表示名・ハンドル）</label><input id="fUsername" autocomplete="nickname" placeholder="例：app-atelier／わたしのタイプ診断"></div>
+    <div class="field"><label for="fLoginId">ログインID（ログインに必要なメールアドレス／ID）</label><input id="fLoginId" autocomplete="username" placeholder="例：example@gmail.com"></div>
+    <div class="field"><label for="fEmail">登録メールアドレス</label><input id="fEmail" type="email" autocomplete="email" placeholder="登録に使ったメールアドレス"></div>
     <div class="field"><label for="fUrl">ログインURL</label><input id="fUrl" type="url" inputmode="url" placeholder="https://"></div>
     <div class="field"><label>パスワードの扱い</label>
       <div class="radio-cards">
@@ -395,7 +397,7 @@ const DATA_KEY="pwa-account-manager:data";
 const VAULT_KEY="pwa-account-manager:vault";
 const SETTINGS_KEY="pwa-account-manager:settings";
 const DEFAULT_SETTINGS={theme:"auto",density:"standard",initialView:"dashboard",defaultSort:"service:1",defaultFilter:"",
- columns:{username:true,category:true,status:true,twoFactor:true,createdAt:true,lastCheckedAt:true},
+ columns:{username:true,loginId:true,email:true,category:true,status:true,twoFactor:true,createdAt:true,lastCheckedAt:true},
  autoLockMin:5,rehideSec:30,clipboardClearSec:60,staleDays:180,deleteConfirm:true};
 let settings=(()=>{try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");
  return{...DEFAULT_SETTINGS,...s,columns:{...DEFAULT_SETTINGS.columns,...(s.columns||{})}}}catch{return structuredClone(DEFAULT_SETTINGS)}})();
@@ -412,12 +414,12 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(s
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 const seed=[
- {id:crypto.randomUUID(),service:"GitHub",category:"開発",status:"利用中",purpose:"診断サイト公開",username:"app-atelier",email:"",url:"https://github.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
- {id:crypto.randomUUID(),service:"楽天アフィリエイト",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://affiliate.rakuten.co.jp/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
- {id:crypto.randomUUID(),service:"A8.net",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",email:"",url:"https://www.a8.net/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
- {id:crypto.randomUUID(),service:"X",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://x.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"},
- {id:crypto.randomUUID(),service:"TikTok",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.tiktok.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"},
- {id:crypto.randomUUID(),service:"Instagram",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",email:"",url:"https://www.instagram.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"}
+ {id:crypto.randomUUID(),service:"GitHub",category:"開発",status:"利用中",purpose:"診断サイト公開",username:"app-atelier",loginId:"",email:"",url:"https://github.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
+ {id:crypto.randomUUID(),service:"楽天アフィリエイト",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",loginId:"",email:"",url:"https://affiliate.rakuten.co.jp/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
+ {id:crypto.randomUUID(),service:"A8.net",category:"収益",status:"利用中",purpose:"診断サイト収益化",username:"",loginId:"",email:"",url:"https://www.a8.net/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:""},
+ {id:crypto.randomUUID(),service:"X",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",loginId:"",email:"",url:"https://x.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"},
+ {id:crypto.randomUUID(),service:"TikTok",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",loginId:"",email:"",url:"https://www.tiktok.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"},
+ {id:crypto.randomUUID(),service:"Instagram",category:"SNS",status:"作成予定",purpose:"診断サイト集客",username:"app_atelier_diag（候補）",loginId:"",email:"",url:"https://www.instagram.com/",passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未設定",twoFactorMethod:"",createdAt:"",lastCheckedAt:"",memo:"表示名「わたしのタイプ診断」"}
 ];
 let accounts=[];
 let mailRecords=[]; // 手動登録したメールアドレス管理レコード
@@ -432,7 +434,9 @@ let activeEmailTab=""; // ""=すべて / "__none__"=メール未登録 / それ�
 const sortState=(()=>{const[k,d]=settings.defaultSort.split(":");return{key:k||"service",dir:Number(d)||1}})();
 const COLUMNS=[
  {key:"service",label:"サービス名",cls:""},
- {key:"username",label:"ID",cls:""},
+ {key:"username",label:"ユーザー名",cls:"col-username"},
+ {key:"loginId",label:"ログインID",cls:""},
+ {key:"email",label:"登録メールアドレス",cls:"col-email"},
  {key:"category",label:"カテゴリ",cls:"col-category"},
  {key:"status",label:"状態",cls:""},
  {key:"twoFactor",label:"2段階認証",cls:""},
@@ -461,8 +465,11 @@ async function save(){
  render();
 }
 function normalize(a){
+ // 旧形式は「ID・ユーザー名」が username 1欄だったため、loginId が無い旧データはその値をログインIDへ移す
+ const migrated=a.loginId===undefined||a.loginId===null;
  return{id:a.id||crypto.randomUUID(),service:a.service||"",category:a.category||"その他",status:a.status||"利用中",
-  purpose:a.purpose||"",username:a.username||"",email:a.email||"",url:a.url||"",
+  purpose:a.purpose||"",username:migrated?"":(a.username||""),loginId:migrated?(a.username||""):(a.loginId||""),
+  email:a.email||"",url:a.url||"",
   passwordMode:a.passwordMode==="direct"?"direct":"storage",storage:a.storage||"未確認",password:a.password||"",
   twoFactor:a.twoFactor||"未確認",twoFactorMethod:a.twoFactorMethod||"",
   createdAt:a.createdAt||"",lastCheckedAt:a.lastCheckedAt||"",memo:a.memo||""};
@@ -507,13 +514,21 @@ function twoBadge(a){
 function statusBadge(a){
  return `<span class="badge${a.status==="利用中"?" status-active":""}">${esc(a.status)}</span>`;
 }
-function emailKey(a){return String(a.email||"").trim().toLowerCase()}
+function isEmailAddress(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||"").trim())}
+// 紐づけの基準は登録メールアドレス。未入力のときだけ、メール形式のログインIDを候補として使う
+function effectiveEmail(a){
+ const reg=String(a.email||"").trim();
+ if(reg)return reg;
+ const login=String(a.loginId||"").trim();
+ return isEmailAddress(login)?login:"";
+}
+function emailKey(a){return effectiveEmail(a).toLowerCase()}
 function emailGroups(){
  const map=new Map();let none=0;
  for(const a of accounts){
    const key=emailKey(a);
    if(!key){none++;continue}
-   if(!map.has(key))map.set(key,{key,label:String(a.email).trim(),count:0});
+   if(!map.has(key))map.set(key,{key,label:effectiveEmail(a),count:0});
    map.get(key).count++;
  }
  return{groups:[...map.values()].sort((x,y)=>x.label.localeCompare(y.label,"ja")),none};
@@ -533,14 +548,14 @@ function renderEmailTabs(){
  });
  $("mailSummary").textContent=groups.length
    ?`メール別: ${groups.map(g=>`${g.label} ${g.count}件`).join(" ／ ")}${none?` ／ 未登録 ${none}件`:""}`
-   :`メール別: 登録メール未入力 ${none}件`;
+   :`メール別: 登録メール／ログインID（メール形式）未入力 ${none}件`;
 }
 function filteredSorted(){
  const q=$("search").value.trim().toLowerCase();
  const cat=$("categoryFilter").value, st=$("statusFilter").value;
  const attention=$("attentionFilter").checked;
  const list=accounts.filter(a=>{
-   const hay=[a.service,a.username,a.email,a.purpose,a.memo,a.category].join(" ").toLowerCase();
+   const hay=[a.service,a.username,a.loginId,a.email,a.url,a.purpose,a.memo,a.category].join(" ").toLowerCase();
    const emailOk=!activeEmailTab||(activeEmailTab==="__none__"?!emailKey(a):emailKey(a)===activeEmailTab);
    return emailOk&&(!q||hay.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st)&&(!attention||needsAttention(a));
  });
@@ -583,7 +598,9 @@ function render(){
  $("emptyState").classList.toggle("hidden",list.length>0);
  $("accountRows").innerHTML=list.map(a=>`<tr tabindex="0" data-detail="${a.id}" aria-label="${esc(a.service)}の詳細を開く">
    <td class="service">${esc(a.service)}</td>
-   ${settings.columns.username?`<td class="id" title="${esc(a.username)}">${esc(a.username)||"—"}</td>`:""}
+   ${settings.columns.username?`<td class="id col-username" title="${esc(a.username)}">${esc(a.username)||"—"}</td>`:""}
+   ${settings.columns.loginId?`<td class="id" title="${esc(a.loginId)}">${esc(a.loginId)||"—"}</td>`:""}
+   ${settings.columns.email?`<td class="id col-email" title="${esc(a.email)}">${esc(a.email)||"—"}</td>`:""}
    ${settings.columns.category?`<td class="col-category">${esc(a.category)}</td>`:""}
    ${settings.columns.status?`<td>${statusBadge(a)}</td>`:""}
    ${settings.columns.twoFactor?`<td>${twoBadge(a)}</td>`:""}
@@ -611,7 +628,7 @@ function providerOf(m){
  return PROVIDERS[domain.toLowerCase()]||domain||"—";
 }
 function mailKeyOf(email){return String(email||"").trim().toLowerCase()}
-function linkedAccounts(key){return accounts.filter(a=>mailKeyOf(a.email)===key)}
+function linkedAccounts(key){return accounts.filter(a=>emailKey(a)===key)}
 // 手動レコード＋アカウントから自動集計したメールを統合して返す
 function allMails(){
  const map=new Map();
@@ -620,9 +637,9 @@ function allMails(){
    if(key)map.set(key,{...m,key,manual:true,linked:0});
  }
  for(const a of accounts){
-   const key=mailKeyOf(a.email);
+   const key=emailKey(a);
    if(!key)continue;
-   if(!map.has(key))map.set(key,{id:"",email:String(a.email).trim(),label:"",provider:"",
+   if(!map.has(key))map.set(key,{id:"",email:effectiveEmail(a),label:"",provider:"",
      passwordMode:"storage",storage:"未確認",password:"",twoFactor:"未確認",twoFactorMethod:"",
      recovery:"",createdAt:"",lastCheckedAt:"",memo:"",key,manual:false,linked:0});
    map.get(key).linked++;
@@ -731,7 +748,7 @@ function fillMailDetail(m){
    await save();toast("最終確認日を更新しました");
  };
  $("mailDetailDelete").disabled=!m.manual;
- $("mailDetailDelete").title=m.manual?"":"自動集計のメールは、アカウント側の登録メールを変えると消えます";
+ $("mailDetailDelete").title=m.manual?"":"自動集計のメールは、アカウント側の登録メール／ログインIDを変えると消えます";
 }
 function openMailDetail(key){
  const m=allMails().find(x=>x.key===key);
@@ -824,8 +841,9 @@ function fillDetail(a){
    ?(revealed.has(a.id)?esc(a.password||"（未入力）"):"●●●●●●●●")
    :esc(a.storage||"未確認");
  $("detailRows").innerHTML=
-   detailRow("ID・ユーザー名",esc(a.username))+
-   detailRow("登録メール",esc(a.email))+
+   detailRow("ユーザー名（表示名・ハンドル）",esc(a.username))+
+   detailRow("ログインID",esc(a.loginId))+
+   detailRow("登録メールアドレス",esc(a.email))+
    detailRow("ログインURL",a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a>`:"")+
    detailRow(a.passwordMode==="direct"?"パスワード（直接保存）":"パスワード保管先",passValue)+
    detailRow("2段階認証",twoBadge(a)+(a.twoFactorMethod?`　${esc(a.twoFactorMethod)}`:""))+
@@ -833,8 +851,9 @@ function fillDetail(a){
    detailRow("最終確認日",esc(a.lastCheckedAt))+
    detailRow("メモ",esc(a.memo));
  const btns=[];
- if(a.username)btns.push(`<button type="button" data-copy="${esc(a.username)}">IDコピー</button>`);
- if(a.email)btns.push(`<button type="button" data-copy="${esc(a.email)}">メールコピー</button>`);
+ if(a.username)btns.push(`<button type="button" data-copy="${esc(a.username)}">ユーザー名コピー</button>`);
+ if(a.loginId)btns.push(`<button type="button" data-copy="${esc(a.loginId)}">ログインIDコピー</button>`);
+ if(a.email)btns.push(`<button type="button" data-copy="${esc(a.email)}">登録メールコピー</button>`);
  if(a.passwordMode==="direct"&&a.password){
    btns.push(`<button type="button" data-reveal="${a.id}">${revealed.has(a.id)?"パスワードを隠す":"パスワード表示"}</button>`);
    btns.push(`<button type="button" data-copy-sensitive="${esc(a.password)}">パスワードコピー</button>`);
@@ -895,6 +914,7 @@ function openEdit(id){
  $("fStatus").value=a?a.status:"作成予定";
  $("fPurpose").value=a?a.purpose:"";
  $("fUsername").value=a?a.username:"";
+ $("fLoginId").value=a?a.loginId:"";
  $("fEmail").value=a?a.email:(activeEmailTab&&activeEmailTab!=="__none__"?activeEmailTab:"");
  $("fUrl").value=a?a.url:"";
  document.querySelector(`input[name="passwordMode"][value="${a?a.passwordMode:"storage"}"]`).checked=true;
@@ -919,7 +939,7 @@ $("editForm").addEventListener("submit",async e=>{
  const data={
    id:$("fId").value||crypto.randomUUID(),
    service:$("fService").value.trim(),category:$("fCategory").value,status:$("fStatus").value,
-   purpose:$("fPurpose").value.trim(),username:$("fUsername").value.trim(),email:$("fEmail").value.trim(),url:$("fUrl").value.trim(),
+   purpose:$("fPurpose").value.trim(),username:$("fUsername").value.trim(),loginId:$("fLoginId").value.trim(),email:$("fEmail").value.trim(),url:$("fUrl").value.trim(),
    passwordMode,storage:passwordMode==="storage"?$("fStorage").value.trim():"",password:passwordMode==="direct"?$("fPassword").value:"",
    twoFactor:$("f2fa").value,twoFactorMethod:$("f2faMethod").value.trim(),
    createdAt:$("fCreatedAt").value,lastCheckedAt:$("fLastCheckedAt").value,memo:$("fMemo").value.trim()
